@@ -6,8 +6,8 @@ recode_income <- function(df) {
     mutate(
       median_gross_rent = replace(
         median_gross_rent,
-        is.na(median_gross_rent),
-        median(median_gross_rent, na.rm = TRUE)
+        is.na(median_gross_rent) | median_gross_rent == 0,
+        median(median_gross_rent[!is.na(median_gross_rent) & median_gross_rent > 0])
       ),
       income_base = case_when(
         b08_hh_income == 1 ~ 12500,

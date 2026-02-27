@@ -37,9 +37,10 @@ load_data <- function() {
 
   # Load main data
   data_2021 <- read_sav(CONFIG$DATA_2021_PATH) %>%
-    filter(meta_finished == 1 & !(
-      meta_distribution_channel == "opinion_panel" & is.na(gc)
-    ))
+    filter(
+      meta_finished == 1 &
+        !(meta_distribution_channel == "opinion_panel" & is.na(gc))
+    )
   data_2023 <- read_sav(CONFIG$DATA_2023_PATH)
 
   # Load zip data

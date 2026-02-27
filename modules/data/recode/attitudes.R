@@ -4,11 +4,22 @@ recode_attitudes <- function(df) {
   df_recoded <- df %>%
     mutate(
       across(
-        starts_with("a1"), ~ {
+        starts_with("a1"),
+        ~ {
           as.numeric(.) %>%
             na_if(-99999) %>%
             scale() %>%
             as.numeric()
+        }
+      ),
+      across(
+        starts_with("a1"),
+        ~ {
+          # Fill NAs with the mean of the column
+          case_when(
+            is.na(.x) ~ mean(.x, na.rm = TRUE),
+            TRUE ~ .x
+          )
         }
       )
     ) %>%

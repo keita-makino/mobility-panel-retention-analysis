@@ -16,19 +16,19 @@ recode_work <- function(df) {
           c02_work_unpaid_2021_dv != 1 &
           c02_work_other_2021_dv != 1) |
           (c07a_work_location_primary_2021 <= 2 &
-            c07c_work_location_home_2021 <= 2) ~ 0,
-        c07a_work_location_primary_2021 - c07c_work_location_home_2021 >= 2 ~ 1,
+            c07c_work_location_home_2021 <= 2) ~ 1,
         c07c_work_location_home_2021 - c07a_work_location_primary_2021 >= 2 ~ 2,
         c07c_work_location_home_2021 - c07a_work_location_primary_2021 < 2 &
           c07a_work_location_primary_2021 - c07c_work_location_home_2021 <
             2 ~ 3,
+        c07a_work_location_primary_2021 - c07c_work_location_home_2021 >= 2 ~ 4,
       ) %>%
         labelled(
           labels = c(
-            "Remote Worker" = 0,
-            "Hybrid Worker" = 1,
-            "Commuter" = 2,
-            "Not Working / Small Worker" = 3
+            "Not Working / Small Worker" = 1,
+            "Remote Worker" = 2,
+            "Hybrid Worker" = 3,
+            "Commuter" = 4
           )
         )
     )

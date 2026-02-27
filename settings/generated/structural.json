@@ -1,0 +1,7 @@
+{
+  "1": ["iv_age", "iv_education", "iv_gender", "iv_neighborhood"],
+  "2": ["iv_age", "iv_children", "iv_education", "iv_gender", "iv_neighborhood"],
+  "3": ["iv_age", "iv_children", "iv_education", "iv_gender", "iv_income", "iv_neighborhood"],
+  "4": ["iv_age", "iv_children", "iv_education", "iv_gender", "iv_income", "iv_neighborhood"],
+  "5": ["iv_children", "iv_gender", "iv_income", "iv_neighborhood"]
+}

@@ -4,7 +4,7 @@ recode_ridehailing <- function(df) {
   df_recoded <- df %>%
     mutate(
       iv_ridehailing = case_when(
-        e07a_freq_carsharing == 0 | e07a_freq_carsharing == 1 ~ 0,
+        e07b_freq_ridehailing_trips == 0 | e07b_freq_ridehailing_trips == 1 ~ 0,
         is.na(e07b_freq_ridehailing_trips) ~ 0,
         T ~ e07b_freq_ridehailing_trips %>% as.numeric() %>% log1p()
       )

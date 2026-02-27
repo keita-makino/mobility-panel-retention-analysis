@@ -12,11 +12,14 @@ recode_eshopping <- function(df) {
         f01a_freq_online_non_grocery_home_2021 == "10-20" ~ 15,
         f01a_freq_online_non_grocery_home_2021 == "2-3" ~ 2.5,
         f01a_freq_online_non_grocery_home_2021 == "2-4" ~ 3,
-        f01a_freq_online_non_grocery_home_2021 == "less than once a month" ~ 0.5,
+        f01a_freq_online_non_grocery_home_2021 ==
+          "less than once a month" ~ 0.5,
         f01a_freq_online_non_grocery_home_2021 == "Once" ~ 1,
         T ~ f01a_freq_online_non_grocery_home_2021 %>%
-          as.numeric() %>% pmax(0)
-      ) %>% log1p(),
+          as.numeric() %>%
+          pmax(0)
+      ) %>%
+        log1p(),
       iv_online_shopping_grocery = case_when(
         is.na(f01f_freq_online_grocery_home_2021) ~ 0,
         f01f_freq_online_grocery_home_2021 == "0%" ~ 0,
@@ -26,8 +29,10 @@ recode_eshopping <- function(df) {
         f01f_freq_online_grocery_home_2021 == "no" ~ 0,
         f01f_freq_online_grocery_home_2021 == "Once" ~ 1,
         T ~ f01f_freq_online_grocery_home_2021 %>%
-          as.numeric() %>% pmax(0)
-      ) %>% log1p(),
+          as.numeric() %>%
+          pmax(0)
+      ) %>%
+        log1p(),
     )
 
   print_values_with_na(
@@ -43,6 +48,9 @@ recode_eshopping <- function(df) {
 
   return(
     df_recoded %>%
-      select(-f01a_freq_online_non_grocery_home_2021, -f01f_freq_online_grocery_home_2021)
+      select(
+        -f01a_freq_online_non_grocery_home_2021,
+        -f01f_freq_online_grocery_home_2021
+      )
   )
 }

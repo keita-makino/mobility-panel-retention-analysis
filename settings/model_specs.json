@@ -1,0 +1,46 @@
+{
+  "type": "iclv",
+  "factor_type": "PCA",
+  "n_factors": 5,
+  "choice_ivs": [
+    "iv_age",
+    "iv_gender",
+    "iv_income",
+    "iv_education",
+    "iv_neighborhood",
+    "iv_children",
+    "iv_distribution",
+    "iv_work_status",
+    "iv_ldt",
+    "iv_ridehailing",
+    "iv_leisure_bus",
+    "iv_leisure_rail",
+    "iv_online_shopping_non_grocery",
+    "iv_online_shopping_grocery",
+    "iv_walk_days",
+    "iv_bike_days"
+  ],
+  "dv": "dv_retention",
+  "structural_significance_threshold": 0.001,
+  "structural_require_sign_consistency": false,
+  "structural_effect_threshold": null,
+  "structural_ivs": [
+    "iv_age",
+    "iv_gender",
+    "iv_income",
+    "iv_education",
+    "iv_neighborhood",
+    "iv_children"
+  ],
+  "choice_interaction_main": [
+    "iv_ldt",
+    "iv_ridehailing",
+    "iv_leisure_bus",
+    "iv_leisure_rail",
+    "iv_online_shopping_non_grocery",
+    "iv_online_shopping_grocery",
+    "iv_walk_days",
+    "iv_bike_days"
+  ],
+  "choice_interaction_prod": ["iv_distribution"]
+}
