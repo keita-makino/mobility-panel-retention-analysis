@@ -14,7 +14,7 @@ create_database <- function() {
   # Select columns
   df_selected <- select_data_columns(df_filtered)
 
-  write_sav(df_selected, "dist/database.sav")
+  write_sav(df_selected, "dist/data/database.sav")
 
   return(df_selected)
 }

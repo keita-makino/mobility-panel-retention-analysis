@@ -9,13 +9,14 @@ library(openxlsx)
 library(dotenv)
 library(psych)
 library(jsonlite)
+library(polycor)
 
 load_dot_env()
 
-options(error = function() {
-  traceback(2)
-  browser()
-})
+# options(error = function() {
+#   traceback(2)
+#   browser()
+# })
 
 options(error = NULL)
 
@@ -23,34 +24,24 @@ options(error = NULL)
 source("modules/index.R")
 
 CONFIG <- get_config()
-DATA <- load_data()
+assign("CONFIG", CONFIG, envir = globalenv())
 
 main = function(overwrite_data = FALSE) {
-  if (!file.exists("dist/database.sav") | overwrite_data) {
+  if (!file.exists("dist/data/database.sav") | overwrite_data) {
+    DATA <- load_data()
+    assign("DATA", DATA, envir = globalenv())
     database <- create_database()
   } else {
-    database <- read_sav("dist/database.sav")
+    database <- read_sav("dist/data/database.sav")
   }
   database = database %>%
-    mutate(
-      across(
-        c(starts_with("iv_"), starts_with("dv_"), starts_with("att_")),
-        as.numeric
-      )
-    )
-  assign("database", database, envir = .GlobalEnv)
+    filter(dv_retention != 1) %>%
+    mutate(dv_retention = dv_retention - 1)
 
-  mnl(database)
+  assign("database", database, envir = globalenv())
+
+  # apollo(database, output_only = TRUE, use_latest_folder = TRUE)
+  iclv(database)
 }
 
-main(overwrite_data = TRUE)
-
-for (name in names(database)) {
-  table = table(database[[name]], useNA = "ifany")
-  if (length(table) < 5) {
-    print(name)
-    print(table)
-  }
-}
-
-database$iv_income %>% as.numeric()
+main(overwrite_data = FALSE)

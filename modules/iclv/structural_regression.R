@@ -1,55 +1,54 @@
-structural_regression <- function(database) {
-  p_threshold <- CONFIG$ICLV_SPECS$structural_significance_threshold
+structural_regression <- function(database, output_dir, pca_result) {
+  p_threshold <- CONFIG$ICLV_SPECS$structural$significance_threshold
   if (is.null(p_threshold)) {
     p_threshold <- 0.01
   }
 
   require_sign_consistency <-
-    CONFIG$ICLV_SPECS$structural_require_sign_consistency
+    CONFIG$ICLV_SPECS$structural$require_sign_consistency
   if (is.null(require_sign_consistency)) {
     require_sign_consistency <- TRUE
   }
 
-  effect_threshold <- CONFIG$ICLV_SPECS$structural_effect_threshold
-
-  factors_score <- read_csv(
-    file.path(
-      "dist",
-      "factor",
-      paste0(
-        CONFIG$ICLV_SPECS$factor_type,
-        "_",
-        CONFIG$ICLV_SPECS$n_factors,
-        "_score.csv"
-      )
-    )
-  ) %>%
-    filter(meta_response_id %>% str_detect("^\\w{1,2}_")) %>%
-    rename_all(str_replace, "\\w{2}(\\d)", "fa_\\1")
+  effect_threshold <- CONFIG$ICLV_SPECS$structural$effect_threshold
 
   df_lm <- database %>%
-    left_join(factors_score, by = "meta_response_id")
+    left_join(pca_result$scores, by = "meta_response_id")
 
   # Create directory if not exists
-  if (!dir.exists(file.path("dist", "iclv", "structural"))) {
-    dir.create(file.path("dist", "iclv", "structural"), showWarnings = FALSE)
+  if (!dir.exists(file.path(output_dir, "structural"))) {
+    dir.create(
+      file.path(output_dir, "structural"),
+      showWarnings = FALSE
+    )
   }
 
   # Remove existing files in the structural directory
-  for (name in list.files(file.path("dist", "iclv", "structural"))) {
-    file.remove(file.path("dist", "iclv", "structural", name))
+  for (name in list.files(file.path(
+    output_dir,
+    "structural"
+  ))) {
+    file.remove(file.path(output_dir, "structural", name))
   }
 
   significant_variables <- list()
 
-  for (i in 1:CONFIG$ICLV_SPECS$n_factors) {
-    equation_table <- generate_variable_equation_table() %>%
-      filter(id %>% str_remove("_\\d+$") %in% CONFIG$ICLV_SPECS$structural_iv)
+  structural_ivs <- get_variable_names_by_roles(c("structural_ivs")) %>%
+    setdiff(
+      pca_result$index %>%
+        filter(!is.na(max_component_index)) %>%
+        pull(variable)
+    )
+
+  for (i in 1:CONFIG$ICLV_SPECS$factor_analysis$nfactors) {
+    equation_table <- generate_variable_equation_table(
+      variable = structural_ivs %>% get_variable_definitions_by_names()
+    )
 
     formula_str <- equation_table %>%
       pull(condition) %>%
       paste(collapse = " + ") %>%
-      paste0("fa_", i, " ~ ", .)
+      paste0("RC", i, " ~ ", .)
 
     coefs <- lm(
       as.formula(formula_str),
@@ -59,7 +58,6 @@ structural_regression <- function(database) {
       .$coefficients
 
     rnames <- rownames(coefs) %>% str_replace("TRUE", "")
-    print(i)
     coef <- coefs %>%
       as_tibble() %>%
       rownames_to_column("variable") %>%
@@ -69,10 +67,9 @@ structural_regression <- function(database) {
     write_csv(
       coef,
       file.path(
-        "dist",
-        "iclv",
+        output_dir,
         "structural",
-        paste0("fa_", i, "_table.csv")
+        paste0("RC", i, "_table.csv")
       )
     )
 
@@ -121,8 +118,8 @@ structural_regression <- function(database) {
   write_json(
     significant_variables,
     file.path(
-      "settings",
-      "generated",
+      output_dir,
+      "structural",
       "structural.json"
     ),
     auto_unbox = TRUE,

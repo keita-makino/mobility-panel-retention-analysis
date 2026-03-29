@@ -5,13 +5,14 @@ recode_retention <- function(df) {
     mutate(
       dv_retention = case_when(
         en02_future_recruitment_dv == 1 | is.na(email) ~ 1,
-        is.na(ExternalReference) ~ 1,
-        !is.na(ExternalReference) ~ 2
+        is.na(ExternalReference) ~ 2,
+        !is.na(ExternalReference) ~ 3
       ) %>%
         labelled(
           labels = c(
-            "Not participated" = 1,
-            "Participated" = 2
+            "Refused" = 1,
+            "Not participated" = 2,
+            "Participated" = 3
           )
         )
     )

@@ -4,9 +4,9 @@ get_max_factor_indices <- function() {
       "dist",
       "factor",
       paste0(
-        CONFIG$ICLV_SPECS$factor_type,
+        CONFIG$ICLV_SPECS$factor_analysis$type,
         "_",
-        CONFIG$ICLV_SPECS$n_factors,
+        CONFIG$ICLV_SPECS$factor_analysis$n_factors,
         "_loadings.csv"
       )
     )

@@ -2,6 +2,7 @@ get_config <- function() {
   print("Loading configurations...")
 
   list(
+    DATA_2018_UID_PATH = Sys.getenv("DATA_2018_UID_PATH"),
     DATA_2021_PATH = Sys.getenv("DATA_2021_PATH"),
     DATA_2023_PATH = Sys.getenv("DATA_2023_PATH"),
     DATA_ZIP_PATH = Sys.getenv("DATA_ZIP_PATH"),

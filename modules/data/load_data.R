@@ -1,5 +1,9 @@
 load_data <- function() {
   # Check if the env variables are set
+  if (is.na(CONFIG$DATA_2018_UID_PATH) || CONFIG$DATA_2018_UID_PATH == "") {
+    stop("DATA_2018_UID_PATH is not specified")
+  }
+
   if (is.na(CONFIG$DATA_2021_PATH) || CONFIG$DATA_2021_PATH == "") {
     stop("DATA_2021_PATH is not specified")
   }
@@ -17,6 +21,10 @@ load_data <- function() {
   }
 
   # Check if the file path exists
+  if (!file.exists(CONFIG$DATA_2018_UID_PATH)) {
+    stop("DATA_2018_UID_PATH does not exist")
+  }
+
   if (!file.exists(CONFIG$DATA_2021_PATH)) {
     stop("DATA_2021_PATH does not exist")
   }
@@ -36,6 +44,8 @@ load_data <- function() {
   print("Loading data...")
 
   # Load main data
+  data_2018_uid = read_csv(CONFIG$DATA_2018_UID_PATH) %>%
+    select(UID, UID_OLD)
   data_2021 <- read_sav(CONFIG$DATA_2021_PATH) %>%
     filter(
       meta_finished == 1 &
@@ -65,6 +75,7 @@ load_data <- function() {
 
   return(
     list(
+      data_2018_uid = data_2018_uid,
       data_2021 = data_2021,
       data_2023 = data_2023,
       data_zip = data_zip,

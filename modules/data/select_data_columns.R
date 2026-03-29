@@ -9,6 +9,8 @@ select_data_columns <- function(df) {
       iv_neighborhood,
       iv_children,
       iv_distribution,
+      iv_commute_frequency,
+      iv_remote_work_frequency,
       iv_work_status,
       iv_ldt,
       iv_ridehailing,
@@ -19,9 +21,7 @@ select_data_columns <- function(df) {
       iv_walk_days,
       iv_bike_days,
       dv_retention,
-      starts_with("att_"),
-      -att_10,
-      -att_23
+      starts_with("att_")
     )
 
   return(df_selected)

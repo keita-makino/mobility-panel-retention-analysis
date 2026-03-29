@@ -2,7 +2,7 @@ filter_data <- function(df) {
   df_filtered <- df %>%
     filter(
       # Exclude if any of the iv or dv variables is NA
-      !if_any(starts_with(c("iv_", "dv_")), is.na),
+      !if_any(starts_with(c("iv_", "dv_", "att_")), is.na),
       # Exclude exceptional cases in longitudinal panel
       !(iv_distribution == 3 &
         (meta_external_reference %>%

@@ -10,7 +10,12 @@ filenames <- list.files(
 filenames %>%
   walk(
     ~ {
-      if (.x != file.path(base_path, "index.R")) {
+      if (
+        !.x %in%
+          c(
+            file.path(base_path, "index.R")
+          )
+      ) {
         source(.x)
       }
     }

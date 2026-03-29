@@ -1,180 +1,306 @@
-{
-  "attitudes": {
-    "att_01": "I like trying things that are new and different.",
-    "att_02": "My schedule makes it hard or impossible for me to use public transportation.",
-    "att_03": "I like walking.",
-    "att_04": "I definitely want to own a car.",
-    "att_05": "Getting regular exercise is very important to me.",
-    "att_06": "We should raise the cost of driving to reduce the negative impacts of driving on the environment.",
-    "att_07": "I like driving a car.",
-    "att_08": "I always think about ways in which I can reduce my impact on the environment.",
-    "att_09": "Traffic congestion is a major problem in the region where I live.",
-    "att_10": "To confirm you're really reading this, please select 'Somewhat agree' here.",
-    "att_11": "I am fine with not owning a car, as long as I can use/rent one any time I need it.",
-    "att_12": "I like riding a bike.",
-    "att_13": "I prefer to live in a spacious home, even if it is farther from public transportation and many places I go.",
-    "att_14": "To me, a car is just a way to get from place to place.",
-    "att_15": "I am against giving more space to pedestrians and cyclists on the road network if it implies less space for cars.",
-    "att_16": "I prefer to be a driver rather than a passenger.",
-    "att_17": "Most of the time, I have no reasonable alternative to driving.",
-    "att_18": "I like the idea of public transit as a means of transportation for me.",
-    "att_19": "I like to be among the first people to have the latest technology.",
-    "att_20": "I make efforts to adjust my schedule (e.g., leave earlier/later than needed) to avoid traffic congestion.",
-    "att_21": "I am generally satisfied with my transportation options.",
-    "att_22": "I like the idea of having stores, restaurants, and offices mixed among the homes in my neighborhood.",
-    "att_23": "To confirm you're really reading this, please select 'Somewhat disagree' here.",
-    "att_24": "Having Wi-Fi and/or good internet access on my mobile phone everywhere I go is essential to me.",
-    "att_25": "I am willing to pay more money to have a quicker trip.",
-    "att_26": "I'll stretch my budget to buy something new and exciting.",
-    "att_27": "We should raise the price of driving to provide funding for better public transportation.",
-    "att_28": "If I felt protected from car traffic, I would ride a bicycle more often.",
-    "att_29": "I am less likely to drive if parking is difficult or expensive.",
-    "att_30": "I am generally satisfied with my life."
-  },
-  "ivs": [
-    {
-      "id": "iv_age",
-      "label": "Age",
-      "type": "ordered",
-      "base": 2,
-      "labels": {
-        "1": "18-34",
-        "2": "35-54",
-        "3": "55+"
-      }
-    },
-    {
-      "id": "iv_gender",
-      "label": "Gender",
-      "type": "categorical",
-      "base": 1,
-      "labels": {
-        "1": "Women",
-        "2": "Non-women"
-      }
-    },
-    {
-      "id": "iv_income",
-      "label": "Adjusted Household Income",
-      "type": "numeric"
-    },
-    {
-      "id": "iv_education",
-      "label": "Education",
-      "type": "ordered",
-      "base": 2,
-      "labels": {
-        "1": "Less than Bachelor's",
-        "2": "Bachelor's",
-        "3": "Graduate or Professional"
-      }
-    },
-    {
-      "id": "iv_neighborhood",
-      "label": "Neighborhood",
-      "type": "ordered",
-      "base": 1,
-      "labels": {
-        "1": "Urban",
-        "2": "Suburban",
-        "3": "Rural/Town"
-      }
-    },
-    {
-      "id": "iv_children",
-      "label": "Children",
-      "type": "ordered",
-      "base": 1,
-      "labels": {
-        "1": "No",
-        "2": "Yes"
-      }
-    },
-    {
-      "id": "iv_work_status",
-      "label": "Work Status",
-      "type": "categorical",
-      "base": 2,
-      "labels": {
-        "1": "Not Working / Small Worker",
-        "2": "Remote Worker",
-        "3": "Hybrid Worker",
-        "4": "Commuter"
-      }
-    },
-    {
-      "id": "iv_ldt",
-      "label": "Adjusted number of LDTs",
-      "type": "numeric"
-    },
-    {
-      "id": "iv_ridehailing",
-      "label": "Adjusted ridehailing use",
-      "type": "numeric"
-    },
-    {
-      "id": "iv_leisure_bus",
-      "label": "Bus use for leisure",
-      "type": "ordered",
-      "base": 2,
-      "labels": {
-        "1": "Not Available",
-        "2": "Available",
-        "3": "Used"
-      }
-    },
-    {
-      "id": "iv_leisure_rail",
-      "label": "Rail use for leisure",
-      "type": "ordered",
-      "base": 2,
-      "labels": {
-        "1": "Not Available",
-        "2": "Available",
-        "3": "Used"
-      }
-    },
-    {
-      "id": "iv_walk_days",
-      "label": "Adjusted days of walking",
-      "type": "numeric"
-    },
-    {
-      "id": "iv_bike_days",
-      "label": "Adjusted days of biking",
-      "type": "numeric"
-    },
-    {
-      "id": "iv_online_shopping_non_grocery",
-      "label": "Adjusted online shopping non-grocery",
-      "type": "numeric"
-    },
-    {
-      "id": "iv_online_shopping_grocery",
-      "label": "Adjusted online shopping grocery",
-      "type": "numeric"
-    },
-    {
-      "id": "iv_distribution",
-      "label": "Distribution channel",
-      "type": "categorical",
-      "base": 1,
-      "labels": {
-        "1": "Opinion panel",
-        "2": "Convenience / Mail",
-        "3": "Longitudinal"
-      }
+[
+  {
+    "id": "iv_age",
+    "label": "Age group",
+    "type": "ordered",
+    "base": 2,
+    "levels": {
+      "1": "18-34",
+      "2": "35-54",
+      "3": "55+"
     }
-  ],
-  "dv": {
-    "dv_retention": {
-      "label": "Retention",
-      "type": "ordered",
-      "base": 1,
-      "labels": {
-        "1": "Not participated",
-        "2": "Participated"
-      }
+  },
+  {
+    "id": "iv_gender",
+    "label": "Gender",
+    "type": "categorical",
+    "base": 1,
+    "levels": {
+      "1": "Women",
+      "2": "Non-women"
+    }
+  },
+  {
+    "id": "iv_income",
+    "label": "Adjusted income level",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_education",
+    "label": "Education",
+    "type": "ordered",
+    "base": 2,
+    "levels": {
+      "1": "Less than Bachelor's",
+      "2": "Bachelor's",
+      "3": "Graduate or Professional"
+    }
+  },
+  {
+    "id": "iv_children",
+    "label": "Children",
+    "type": "ordered",
+    "base": 1,
+    "levels": {
+      "1": "No",
+      "2": "Yes"
+    }
+  },
+  {
+    "id": "iv_neighborhood",
+    "label": "Neighborhood",
+    "type": "ordered",
+    "base": 1,
+    "levels": {
+      "1": "Urban",
+      "2": "Suburban",
+      "3": "Rural/Town"
+    }
+  },
+  {
+    "id": "iv_work_status",
+    "label": "Work status",
+    "type": "categorical",
+    "base": 2,
+    "levels": {
+      "1": "Not Working / Small Worker",
+      "2": "Remote Worker",
+      "3": "Hybrid Worker",
+      "4": "Commuter"
+    }
+  },
+  {
+    "id": "iv_commute_frequency",
+    "label": "Commute frequency",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_remote_work_frequency",
+    "label": "Remote work frequency",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_ldt",
+    "label": "Logged count of long-distance trips",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_ridehailing",
+    "label": "Logged ridehailing use",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_leisure_bus",
+    "label": "Type of bus use for leisure",
+    "type": "ordered",
+    "base": 2,
+    "levels": {
+      "1": "Not Available",
+      "2": "Available",
+      "3": "Used"
+    }
+  },
+  {
+    "id": "iv_leisure_rail",
+    "label": "Type of rail use for leisure",
+    "type": "ordered",
+    "base": 2,
+    "levels": {
+      "1": "Not Available",
+      "2": "Available",
+      "3": "Used"
+    }
+  },
+  {
+    "id": "iv_walk_days",
+    "label": "Logged days of walking",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_bike_days",
+    "label": "Logged days of biking",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_online_shopping_non_grocery",
+    "label": "Logged online shopping non-grocery",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_online_shopping_grocery",
+    "label": "Logged online shopping grocery",
+    "type": "numeric"
+  },
+  {
+    "id": "iv_distribution",
+    "label": "Distribution channel",
+    "type": "categorical",
+    "base": 1,
+    "levels": {
+      "1": "Opinion panel",
+      "2": "Convenience",
+      "3": "Mail",
+      "4": "Longitudinal"
+    }
+  },
+  {
+    "id": "att_01",
+    "label": "I like trying things that are new and different.",
+    "type": "likert"
+  },
+  {
+    "id": "att_02",
+    "label": "My schedule makes it hard or impossible for me to use public transportation.",
+    "type": "likert"
+  },
+  {
+    "id": "att_03",
+    "label": "I like walking.",
+    "type": "likert"
+  },
+  {
+    "id": "att_04",
+    "label": "I definitely want to own a car.",
+    "type": "likert"
+  },
+  {
+    "id": "att_05",
+    "label": "Getting regular exercise is very important to me.",
+    "type": "likert"
+  },
+  {
+    "id": "att_06",
+    "label": "We should raise the cost of driving to reduce the negative impacts of driving on the environment.",
+    "type": "likert"
+  },
+  {
+    "id": "att_07",
+    "label": "I like driving a car.",
+    "type": "likert"
+  },
+  {
+    "id": "att_08",
+    "label": "I always think about ways in which I can reduce my impact on the environment.",
+    "type": "likert"
+  },
+  {
+    "id": "att_09",
+    "label": "Traffic congestion is a major problem in the region where I live.",
+    "type": "likert"
+  },
+  {
+    "id": "att_10",
+    "label": "To confirm you're really reading this, please select 'Somewhat agree' here.",
+    "type": "likert"
+  },
+  {
+    "id": "att_11",
+    "label": "I am fine with not owning a car, as long as I can use/rent one any time I need it.",
+    "type": "likert"
+  },
+  {
+    "id": "att_12",
+    "label": "I like riding a bike.",
+    "type": "likert"
+  },
+  {
+    "id": "att_13",
+    "label": "I prefer to live in a spacious home, even if it is farther from public transportation and many places I go.",
+    "type": "likert"
+  },
+  {
+    "id": "att_14",
+    "label": "To me, a car is just a way to get from place to place.",
+    "type": "likert"
+  },
+  {
+    "id": "att_15",
+    "label": "I am against giving more space to pedestrians and cyclists on the road network if it implies less space for cars.",
+    "type": "likert"
+  },
+  {
+    "id": "att_16",
+    "label": "I prefer to be a driver rather than a passenger.",
+    "type": "likert"
+  },
+  {
+    "id": "att_17",
+    "label": "Most of the time, I have no reasonable alternative to driving.",
+    "type": "likert"
+  },
+  {
+    "id": "att_18",
+    "label": "I like the idea of public transit as a means of transportation for me.",
+    "type": "likert"
+  },
+  {
+    "id": "att_19",
+    "label": "I like to be among the first people to have the latest technology.",
+    "type": "likert"
+  },
+  {
+    "id": "att_20",
+    "label": "I make efforts to adjust my schedule (e.g., leave earlier/later than needed) to avoid traffic congestion.",
+    "type": "likert"
+  },
+  {
+    "id": "att_21",
+    "label": "I am generally satisfied with my transportation options.",
+    "type": "likert"
+  },
+  {
+    "id": "att_22",
+    "label": "I like the idea of having stores, restaurants, and offices mixed among the homes in my neighborhood.",
+    "type": "likert"
+  },
+  {
+    "id": "att_23",
+    "label": "To confirm you're really reading this, please select 'Somewhat disagree' here.",
+    "type": "likert"
+  },
+  {
+    "id": "att_24",
+    "label": "Having Wi-Fi and/or good internet access on my mobile phone everywhere I go is essential to me.",
+    "type": "likert"
+  },
+  {
+    "id": "att_25",
+    "label": "I am willing to pay more money to have a quicker trip.",
+    "type": "likert"
+  },
+  {
+    "id": "att_26",
+    "label": "I'll stretch my budget to buy something new and exciting.",
+    "type": "likert"
+  },
+  {
+    "id": "att_27",
+    "label": "We should raise the price of driving to provide funding for better public transportation.",
+    "type": "likert"
+  },
+  {
+    "id": "att_28",
+    "label": "If I felt protected from car traffic, I would ride a bicycle more often.",
+    "type": "likert"
+  },
+  {
+    "id": "att_29",
+    "label": "I am less likely to drive if parking is difficult or expensive.",
+    "type": "likert"
+  },
+  {
+    "id": "att_30",
+    "label": "I am generally satisfied with my life.",
+    "type": "likert"
+  },
+  {
+    "id": "retention",
+    "label": "Retention",
+    "type": "categorical",
+    "base": 1,
+    "levels": {
+      "1": "Attrition",
+      "2": "Retention"
     }
   }
-}
+]
