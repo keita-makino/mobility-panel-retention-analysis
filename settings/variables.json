@@ -2,7 +2,7 @@
   {
     "id": "iv_age",
     "label": "Age group",
-    "type": "ordered",
+    "type": "ordinal",
     "base": 2,
     "levels": {
       "1": "18-34",
@@ -28,7 +28,7 @@
   {
     "id": "iv_education",
     "label": "Education",
-    "type": "ordered",
+    "type": "ordinal",
     "base": 2,
     "levels": {
       "1": "Less than Bachelor's",
@@ -39,7 +39,7 @@
   {
     "id": "iv_children",
     "label": "Children",
-    "type": "ordered",
+    "type": "ordinal",
     "base": 1,
     "levels": {
       "1": "No",
@@ -49,7 +49,7 @@
   {
     "id": "iv_neighborhood",
     "label": "Neighborhood",
-    "type": "ordered",
+    "type": "ordinal",
     "base": 1,
     "levels": {
       "1": "Urban",
@@ -82,17 +82,29 @@
   {
     "id": "iv_ldt",
     "label": "Logged count of long-distance trips",
-    "type": "numeric"
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "None",
+      "2": "6 trips or less",
+      "3": "More than 6 trips"
+    }
   },
   {
     "id": "iv_ridehailing",
     "label": "Logged ridehailing use",
-    "type": "numeric"
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "Never",
+      "2": "Not in the last 30 days",
+      "3": "In the last 30 days"
+    }
   },
   {
     "id": "iv_leisure_bus",
     "label": "Type of bus use for leisure",
-    "type": "ordered",
+    "type": "ordinal",
     "base": 2,
     "levels": {
       "1": "Not Available",
@@ -103,7 +115,7 @@
   {
     "id": "iv_leisure_rail",
     "label": "Type of rail use for leisure",
-    "type": "ordered",
+    "type": "ordinal",
     "base": 2,
     "levels": {
       "1": "Not Available",
@@ -114,22 +126,44 @@
   {
     "id": "iv_walk_days",
     "label": "Logged days of walking",
-    "type": "numeric"
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "No",
+      "2": "Yes"
+    }
   },
   {
     "id": "iv_bike_days",
     "label": "Logged days of biking",
-    "type": "numeric"
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "No",
+      "2": "Yes"
+    }
   },
   {
     "id": "iv_online_shopping_non_grocery",
     "label": "Logged online shopping non-grocery",
-    "type": "numeric"
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "None",
+      "2": "4 times or less",
+      "3": "More than 4 times"
+    }
   },
   {
     "id": "iv_online_shopping_grocery",
     "label": "Logged online shopping grocery",
-    "type": "numeric"
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "None",
+      "2": "4 times or less",
+      "3": "More than 4 times"
+    }
   },
   {
     "id": "iv_distribution",

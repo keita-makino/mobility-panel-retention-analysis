@@ -1,9 +1,9 @@
 identify_measurement_model <- function(database, output_dir) {
-  if (!dir.exists(file.path(output_dir, "factor"))) {
-    dir.create(file.path(output_dir, "factor"), showWarnings = FALSE)
+  if (!dir.exists(file.path(output_dir, "pca"))) {
+    dir.create(file.path(output_dir, "pca"), showWarnings = FALSE)
   }
 
-  factor_data <- database %>%
+  pca_data <- database %>%
     # Keep columns that have variance more than 0 for the numeric columns and ResponseId
     select(
       meta_response_id,
@@ -13,66 +13,66 @@ identify_measurement_model <- function(database, output_dir) {
       ))
     )
 
-  factor_result <- run_pca(
-    factor_data,
-    nfactors = CONFIG$ICLV_SPECS$factor_analysis$nfactors,
+  pca_result <- run_pca(
+    pca_data,
+    target_dim = CONFIG$ICLV_SPECS$pca$dim,
     output_dir
   )
 
   output_pca_loadings(output_dir)
 
-  return(factor_result)
+  return(pca_result)
 }
 
-run_pca <- function(factor_data, nfactors, output_dir) {
+run_pca <- function(pca_data, target_dim, output_dir) {
   is_done <- F
-  columns_original <- colnames(factor_data) %>%
+  columns_original <- colnames(pca_data) %>%
     setdiff("meta_response_id")
   columns <- columns_original
 
   while (is_done == F) {
     cat(
       paste0(
-        "Executing factor analysis with columns: ",
+        "Executing pca with columns: ",
         paste(columns, collapse = ", "),
         "\n",
-        "Number of factors: ",
-        nfactors,
+        "Dim: ",
+        target_dim,
         "\n"
       )
     )
 
-    factor_matrix_selected <- factor_data %>%
+    pca_matrix_selected <- pca_data %>%
       select(all_of(columns)) %>%
       mutate(
         across(where(is.labelled), as.factor)
       )
 
-    cor_matrix_selected = hetcor(factor_matrix_selected %>% as.data.frame())
+    cor_matrix_selected = hetcor(pca_matrix_selected %>% as.data.frame())
 
     cor_matrix_selected$correlations %>%
       write.table(
         file = file.path(
           output_dir,
-          "factor",
-          paste0(nfactors, "_correlation_matrix.csv")
+          "pca",
+          paste0(target_dim, "_correlation_matrix.csv")
         ),
         sep = ",",
         row.names = TRUE
       )
 
-    factor_result <- tryCatch(
+    pca_result <- tryCatch(
       {
         pca(
           cor_matrix_selected$correlations,
-          nfactors,
+          target_dim,
           rotate = "varimax",
-          n.obs = nrow(factor_matrix_selected)
+          n.obs = nrow(pca_matrix_selected)
         )
       },
       error = function(e) {
         cat(
-          "Error in factor analysis: ",
+          "Error in pca analysis: ",
           e$message,
           "\nSkipping this configuration.\n"
         )
@@ -80,11 +80,11 @@ run_pca <- function(factor_data, nfactors, output_dir) {
       }
     )
 
-    if (is.null(factor_result)) {
+    if (is.null(pca_result)) {
       return()
     }
 
-    large_columns <- factor_result$loadings[] %>%
+    large_columns <- pca_result$loadings[] %>%
       as_tibble() %>%
       mutate(row_number = columns) %>%
       filter(if_any(where(is.numeric), ~ abs(.x) >= 0.3)) %>%
@@ -97,36 +97,36 @@ run_pca <- function(factor_data, nfactors, output_dir) {
     }
   }
 
-  factor_score <- bind_cols(
-    factor_data %>% select(meta_response_id),
-    factor.scores(
-      factor_matrix_selected %>% data.matrix(),
-      factor_result
+  pca_score <- bind_cols(
+    pca_data %>% select(meta_response_id),
+    pca.scores(
+      pca_matrix_selected %>% data.matrix(),
+      pca_result
     )$scores %>%
       as_tibble()
   )
 
   # Write eigenvalues and fa.parallel plot to the dist files
   # write.table(
-  #   enframe(factor_result$values, name = "n", value = "eigenvalue"),
-  #   file = file.path(output_dir, "factor", "eigenvalues.csv"),
+  #   enframe(pca_result$values, name = "n", value = "eigenvalue"),
+  #   file = file.path(output_dir, "pca", "eigenvalues.csv"),
   #   sep = ",",
   #   row.names = FALSE
   # )
 
   # png(
-  #   file.path(output_dir, "factor", "fa.parallel.png"),
+  #   file.path(output_dir, "pca", "fa.parallel.png"),
   #   width = 1200,
   #   height = 900,
   #   res = 100
   # )
   # fa.parallel(
-  #   factor_data %>% select(-meta_response_id),
+  #   pca_data %>% select(-meta_response_id),
   #   fm = "pa"
   # )
   # dev.off()
 
-  vars <- factor_result$Vaccounted[2:3, ] %>%
+  vars <- pca_result$Vaccounted[2:3, ] %>%
     as_tibble() %>%
     mutate(
       label = c(
@@ -137,13 +137,13 @@ run_pca <- function(factor_data, nfactors, output_dir) {
     select(label, everything())
 
   write.table(
-    factor_score,
-    file = file.path(output_dir, "factor", paste0(nfactors, "_score.csv")),
+    pca_score,
+    file = file.path(output_dir, "pca", paste0(target_dim, "_score.csv")),
     sep = ",",
     row.names = FALSE
   )
 
-  loadings_formatted = factor_result$loadings[] %>%
+  loadings_formatted = pca_result$loadings[] %>%
     unclass() %>%
     as_tibble(rownames = "variable") %>%
     mutate(
@@ -183,7 +183,7 @@ run_pca <- function(factor_data, nfactors, output_dir) {
       vars
     ) %>%
     write.table(
-      file = file.path(output_dir, "factor", paste0(nfactors, "_loadings.csv")),
+      file = file.path(output_dir, "pca", paste0(target_dim, "_loadings.csv")),
       sep = ",",
       na = "",
       row.names = FALSE
@@ -191,7 +191,7 @@ run_pca <- function(factor_data, nfactors, output_dir) {
 
   return(
     list(
-      scores = factor_score,
+      scores = pca_score,
       index = loadings_formatted_selected %>%
         select(variable, max_component_index)
     )

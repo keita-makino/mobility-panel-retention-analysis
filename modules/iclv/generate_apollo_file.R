@@ -4,9 +4,28 @@ generate_apollo_file = function(database, model_name, output_dir) {
   ivs_name <- get_variable_names_by_roles(c("fixed_ivs"))
   indicators_name <- get_variable_names_by_roles(c("fixed_indicators"))
 
+  database = database %>%
+    haven::zap_labels() %>%
+    haven::zap_formats()
+
   if (CONFIG$ICLV_SPECS$type %>% str_detect("iclv")) {
-    # run factor analysis with the data
+    # run pca with the data
     pca_result = identify_measurement_model(database, output_dir)
+
+    ordinal_var_names = pca_result$index %>%
+      filter(!is.na(max_component_index)) %>%
+      pull(variable) %>%
+      get_variable_definitions_by_names() %>%
+      keep(~ .$type == "ordinal") %>%
+      map_chr(~ .$id)
+
+    scaling_var_names = pca_result$index %>%
+      filter(!is.na(max_component_index)) %>%
+      pull(variable) %>%
+      setdiff(ordinal_var_names)
+
+    database = database %>%
+      mutate(across(all_of(scaling_var_names), ~ scale(.x) %>% as.vector()))
 
     ivs_name = c(
       ivs_name,
@@ -15,6 +34,8 @@ generate_apollo_file = function(database, model_name, output_dir) {
         pull(variable)
     )
   }
+
+  assign("database", database, envir = globalenv())
 
   ivs_interaction_main_name = intersect(
     ivs_name,
@@ -39,7 +60,7 @@ generate_apollo_file = function(database, model_name, output_dir) {
 
   if (CONFIG$ICLV_SPECS$type %>% str_detect("iclv")) {
     # Add latent variable parameters
-    l_ids = paste0("l_", 1:CONFIG$ICLV_SPECS$factor_analysis$nfactors)
+    l_ids = paste0("lv", 1:CONFIG$ICLV_SPECS$pca$dim)
 
     equation_table_l <- generate_variable_equation_table(
       append(
@@ -59,7 +80,7 @@ generate_apollo_file = function(database, model_name, output_dir) {
       eval(
         parse(
           text = equation_table_l$id %>%
-            generate_apollo_beta()
+            generate_apollo_beta(type = "l")
         )
       )
     )
@@ -71,7 +92,7 @@ generate_apollo_file = function(database, model_name, output_dir) {
     # Run diagnostic regressions (Structural Equation Part)
     structural_specs <- structural_regression(database, output_dir, pca_result)
 
-    for (i in 1:CONFIG$ICLV_SPECS$factor_analysis$nfactors) {
+    for (i in 1:CONFIG$ICLV_SPECS$pca$dim) {
       equation_table_a[[i]] = generate_variable_equation_table(
         structural_specs[[as.character(i)]] %>%
           get_variable_definitions_by_names(),
@@ -82,7 +103,7 @@ generate_apollo_file = function(database, model_name, output_dir) {
         eval(
           parse(
             text = equation_table_a[[i]]$id %>%
-              generate_apollo_beta(type = paste0("a_", i))
+              generate_apollo_beta(type = paste0("a_", "a", i))
           )
         )
       )
@@ -91,19 +112,87 @@ generate_apollo_file = function(database, model_name, output_dir) {
 
   # Add measurement model parameters
   if (CONFIG$ICLV_SPECS$type %>% str_detect("iclv")) {
-    m_ids = pca_result$index %>%
-      filter(!is.na(max_component_index)) %>%
-      transmute(
-        s = paste0(variable, "_", max_component_index),
+    ordinal_var_names_with_index = pca_result$index %>%
+      inner_join(ordinal_var_names %>% tibble(variable = .)) %>%
+      transmute(variable = paste(variable, max_component_index, sep = "_")) %>%
+      pull(variable)
+
+    scaling_var_names_with_index = pca_result$index %>%
+      inner_join(scaling_var_names %>% tibble(variable = .)) %>%
+      transmute(variable = paste(variable, max_component_index, sep = "_")) %>%
+      pull(variable)
+
+    ordinal_var_names_for_t = ordinal_var_names_with_index %>%
+      map_dfr(
+        ~ {
+          var_name = str_remove(.x, "_\\d+$")
+          var_index = str_extract(.x, "\\d+$")
+          var_def = get_variable_definitions_by_names(var_name)[[1]]
+          var_level_names = names(var_def$levels)
+
+          seq_along(var_level_names) %>%
+            map_dfr(
+              ~ {
+                if (.x == length(var_def$levels)) {
+                  return(NULL)
+                }
+                tibble(
+                  variable = paste0(
+                    var_name,
+                    "_",
+                    var_level_names[.x],
+                    "_",
+                    var_level_names[.x + 1],
+                    "_",
+                    var_index
+                  )
+                )
+              }
+            ) %>%
+            mutate(
+              row_index = row_number(),
+              original_variable = var_name,
+              # set initial value that spans symmetrically around 0, with the distance between levels being 2
+              value = (row_index - 0.5 * length(var_level_names)) * 2
+            ) %>%
+            select(-row_index)
+        }
+      )
+
+    ordinal_beta_t = ordinal_var_names_for_t %>%
+      pmap(
+        function(variable, value, ...) {
+          generate_apollo_beta(
+            var_array = variable,
+            type = "t",
+            value = value
+          ) %>%
+            parse(text = .) %>%
+            eval()
+        }
       ) %>%
-      pull(s)
+      unlist()
 
     apollo_beta = c(
       apollo_beta,
-      generate_apollo_beta(m_ids, type = "d") %>% parse(text = .) %>% eval(),
-      generate_apollo_beta(m_ids, type = "s", value = 1) %>%
+      generate_apollo_beta(scaling_var_names_with_index, type = "d") %>%
         parse(text = .) %>%
-        eval()
+        eval(),
+      generate_apollo_beta(
+        scaling_var_names_with_index,
+        type = "s",
+        value = 1
+      ) %>%
+        parse(text = .) %>%
+        eval(),
+      generate_apollo_beta(
+        ordinal_var_names_with_index,
+        type = "d",
+        value = 1
+      ) %>%
+        parse(text = .) %>%
+        eval(),
+      ordinal_beta_t
     )
   }
 
@@ -154,7 +243,7 @@ generate_apollo_file = function(database, model_name, output_dir) {
   interNDraws = 100,
   interUnifDraws = c(),
   interNormDraws = c(\n',
-      1:CONFIG$ICLV_SPECS$factor_analysis$nfactors %>%
+      1:CONFIG$ICLV_SPECS$pca$dim %>%
         map(~ paste0('\t\t"n_', .x, '"')) %>%
         paste(collapse = ",\n"),
       '
@@ -174,12 +263,12 @@ generate_apollo_file = function(database, model_name, output_dir) {
       imap_chr(
         ~ {
           paste0(
-            '\trandcoeff[["l',
+            '\trandcoeff[["lv_',
             .y,
             '"]] <- ',
             generate_equation_str(
               .x %>%
-                mutate(id = paste0("a_", "a", .y, "_", id)),
+                mutate(id = paste0("a_", .y, "_", id)),
               asc = paste0("n_", .y),
               indent = 2
             )
@@ -211,9 +300,11 @@ generate_apollo_file = function(database, model_name, output_dir) {
     equation_table_l = equation_table_l
   )
 
+  probabilities_p_key_str = "model"
   probabilities_p_prob_str = "\t\tP <- apollo_prepareProb(P, apollo_inputs, functionality)\n\n"
 
   if (CONFIG$ICLV_SPECS$type %>% str_detect("iclv")) {
+    probabilities_p_key_str = "choice"
     probabilities_p_prob_str = paste0(
       "\t\tP <- apollo_combineModels(P, apollo_inputs, functionality)\n",
       "\t\tP <- apollo_avgInterDraws(P, apollo_inputs, functionality)\n",
@@ -230,7 +321,9 @@ generate_apollo_file = function(database, model_name, output_dir) {
     ',\n',
     '\t\t\tutilities = V\n',
     '\t\t)\n\n',
-    '\t\tP[["model"]] <- apollo_mnl(mnl_settings, functionality)\n',
+    '\t\tP[["',
+    probabilities_p_key_str,
+    '"]] <- apollo_mnl(mnl_settings, functionality)\n',
     probabilities_p_prob_str,
     '\t\treturn(P)\n}'
   )
@@ -256,7 +349,10 @@ apollo_control <- list(
   modelDescr = "",
   indivID = "meta_response_id",
   outputDirectory = output_dir,
-  nCores = 8
+  nCores = ',
+    CONFIG$ICLV_SPECS$nCores,
+    ',
+  analyticGrad = FALSE
 )
 
 ',
@@ -282,6 +378,7 @@ model <- apollo_estimate(
   apollo_fixed,
   apollo_probabilities,
   apollo_inputs,
+  estimate_settings = list(maxIterations = 1000, maxFunctionEvals = 100000, printLevel = 2)
 )
 
 apollo_saveOutput(model)
@@ -309,7 +406,7 @@ generate_probabilities_normalDensity_settings_str = function(pca_result) {
         variable,
         "_",
         max_component_index,
-        " * lv",
+        " * lv_",
         max_component_index,
         ", mu = 0, sigma = s_",
         variable,
@@ -351,8 +448,7 @@ generate_probabilities_v_str = function(
       bind_rows(
         equation_table_b %>%
           mutate(id = paste0("b_", id)),
-        equation_table_l %>%
-          mutate(id = paste0("l_", id))
+        equation_table_l
       ),
       indent = 3
     )

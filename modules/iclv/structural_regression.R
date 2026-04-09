@@ -40,7 +40,7 @@ structural_regression <- function(database, output_dir, pca_result) {
         pull(variable)
     )
 
-  for (i in 1:CONFIG$ICLV_SPECS$factor_analysis$nfactors) {
+  for (i in 1:CONFIG$ICLV_SPECS$pca$dim) {
     equation_table <- generate_variable_equation_table(
       variable = structural_ivs %>% get_variable_definitions_by_names()
     )

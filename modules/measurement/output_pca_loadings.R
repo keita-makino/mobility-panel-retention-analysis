@@ -4,7 +4,7 @@ output_pca_loadings <- function(output_dir) {
   file_path = file.path(
     output_dir,
     "factor",
-    paste0(CONFIG$ICLV_SPECS$factor_analysis$nfactors, "_loadings.csv")
+    paste0(CONFIG$ICLV_SPECS$pca$dim, "_loadings.csv")
   )
 
   num_style <- createStyle(numFmt = "0.000")
@@ -70,7 +70,7 @@ output_pca_loadings <- function(output_dir) {
     file = file.path(
       output_dir,
       "factor",
-      paste0(CONFIG$ICLV_SPECS$factor_analysis$nfactors, "_loadings.xlsx")
+      paste0(CONFIG$ICLV_SPECS$pca$dim, "_loadings.xlsx")
     ),
     overwrite = TRUE
   )

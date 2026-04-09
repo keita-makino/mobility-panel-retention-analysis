@@ -1,5 +1,6 @@
 {
   "type": "iclv_full",
+  "nCores": 4,
   "variables": {
     "dv": ["dv_retention"],
     "fixed_ivs": [
@@ -87,9 +88,9 @@
       "iv_online_shopping_grocery"
     ]
   },
-  "factor_analysis": {
+  "pca": {
     "type": "integrated",
-    "nfactors": 7
+    "dim": 7
   },
   "structural": {
     "significance_threshold": 0.0001,
