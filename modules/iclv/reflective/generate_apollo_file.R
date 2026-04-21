@@ -1,4 +1,4 @@
-generate_apollo_file = function(database, model_name, output_dir) {
+generate_apollo_file_reflective = function(database, model_name, output_dir) {
   current_beta = get_current_beta(output_dir)
 
   ivs_name <- get_variable_names_by_roles(c("fixed_ivs"))

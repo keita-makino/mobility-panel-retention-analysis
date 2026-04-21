@@ -81,7 +81,7 @@
   },
   {
     "id": "iv_ldt",
-    "label": "Logged count of long-distance trips",
+    "label": "Count of long-distance trips",
     "type": "ordinal",
     "base": 1,
     "levels": {
@@ -171,10 +171,62 @@
     "type": "categorical",
     "base": 1,
     "levels": {
-      "1": "Opinion panel",
-      "2": "Convenience",
-      "3": "Mail",
-      "4": "Longitudinal"
+      "1": "Opinion-panel",
+      "2": "Non-opinion-panel",
+      "3": "Longitudinal-opinion-panel",
+      "4": "Longitudinal-non-opinion-panel"
+    }
+  },
+  {
+    "id": "ind_speeder_score",
+    "label": "Speeder score",
+    "type": "numeric"
+  },
+  {
+    "id": "ind_survey_sentiment",
+    "label": "Survey comment sentiment",
+    "type": "numeric"
+  },
+  {
+    "id": "ind_transport_mention",
+    "label": "Reference to transportation in the comment",
+    "type": "ordered",
+    "base": 0,
+    "levels": {
+      "1": "no-mention",
+      "2": "brief",
+      "3": "substantial"
+    }
+  },
+  {
+    "id": "ind_reparticipation",
+    "label": "Explicit willingness to re-participate in the comment",
+    "type": "ordered",
+    "base": 0,
+    "levels": {
+      "1": "negative",
+      "2": "no-mention",
+      "3": "positive"
+    }
+  },
+  {
+    "id": "ind_altruistic",
+    "label": "Altruistic indication in the comment",
+    "type": "ordered",
+    "base": 1,
+    "levels": {
+      "1": "no",
+      "2": "yes"
+    }
+  },
+  {
+    "id": "ind_comment",
+    "label": "Comment text",
+    "type": "ordered",
+    "base": 1,
+    "levels": {
+      "1": "no",
+      "2": "yes"
     }
   },
   {

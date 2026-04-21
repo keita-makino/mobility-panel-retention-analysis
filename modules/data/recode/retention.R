@@ -23,5 +23,19 @@ recode_retention <- function(df) {
     c(en02_future_recruitment_dv, ExternalReference, email)
   )
 
+  export_retention_counts(df_recoded)
+
+  df_recoded = df_recoded %>%
+    filter(dv_retention != 1) %>%
+    mutate(dv_retention = dv_retention - 1)
+
   return(df_recoded)
+}
+
+export_retention_counts <- function(df) {
+  df %>%
+    group_by(dv_retention, iv_distribution) %>%
+    summarise(count = n()) %>%
+    ungroup() %>%
+    write_csv("dist/recode/retention_counts.csv")
 }

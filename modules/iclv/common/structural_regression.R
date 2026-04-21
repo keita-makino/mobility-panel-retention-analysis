@@ -1,4 +1,4 @@
-structural_regression <- function(database, output_dir, pca_result) {
+structural_regression <- function(database_with_scores, output_dir, variables) {
   p_threshold <- CONFIG$ICLV_SPECS$structural$significance_threshold
   if (is.null(p_threshold)) {
     p_threshold <- 0.01
@@ -11,9 +11,6 @@ structural_regression <- function(database, output_dir, pca_result) {
   }
 
   effect_threshold <- CONFIG$ICLV_SPECS$structural$effect_threshold
-
-  df_lm <- database %>%
-    left_join(pca_result$scores, by = "meta_response_id")
 
   # Create directory if not exists
   if (!dir.exists(file.path(output_dir, "structural"))) {
@@ -33,14 +30,9 @@ structural_regression <- function(database, output_dir, pca_result) {
 
   significant_variables <- list()
 
-  structural_ivs <- get_variable_names_by_roles(c("structural_ivs")) %>%
-    setdiff(
-      pca_result$index %>%
-        filter(!is.na(max_component_index)) %>%
-        pull(variable)
-    )
+  structural_ivs <- get_variable_names_by_roles(c("structural_ivs"))
 
-  for (i in 1:CONFIG$ICLV_SPECS$pca$dim) {
+  for (variable in variables) {
     equation_table <- generate_variable_equation_table(
       variable = structural_ivs %>% get_variable_definitions_by_names()
     )
@@ -48,11 +40,11 @@ structural_regression <- function(database, output_dir, pca_result) {
     formula_str <- equation_table %>%
       pull(condition) %>%
       paste(collapse = " + ") %>%
-      paste0("RC", i, " ~ ", .)
+      paste0(variable, " ~ ", .)
 
     coefs <- lm(
       as.formula(formula_str),
-      data = df_lm
+      data = database_with_scores
     ) %>%
       summary() %>%
       .$coefficients
@@ -69,11 +61,11 @@ structural_regression <- function(database, output_dir, pca_result) {
       file.path(
         output_dir,
         "structural",
-        paste0("RC", i, "_table.csv")
+        paste0(variable, "_table.csv")
       )
     )
 
-    significant_variables[[as.character(i)]] <- coef %>%
+    significant_variables[[variable]] <- coef %>%
       filter(variable != "(Intercept)") %>%
       mutate(
         base_variable = case_when(

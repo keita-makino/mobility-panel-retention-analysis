@@ -11,8 +11,11 @@ create_database <- function() {
   # Filter data
   df_filtered <- filter_data(df_recoded)
 
+  # Add scores for timer and comments
+  df_score_added <- compute_scores(df_filtered)
+
   # Select columns
-  df_selected <- select_data_columns(df_filtered)
+  df_selected <- select_data_columns(df_score_added)
 
   write_sav(df_selected, "dist/data/database.sav")
 

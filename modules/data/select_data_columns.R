@@ -21,7 +21,9 @@ select_data_columns <- function(df) {
       iv_walk_days,
       iv_bike_days,
       dv_retention,
-      starts_with("att_")
+      en03_comment,
+      starts_with("att_"),
+      starts_with("ind_")
     )
 
   return(df_selected)
