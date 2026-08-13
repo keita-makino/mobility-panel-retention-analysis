@@ -178,20 +178,20 @@
     }
   },
   {
-    "id": "ind_speeder_score",
+    "id": "eng_speeder_score",
     "label": "Speeder score",
     "type": "numeric"
   },
   {
-    "id": "ind_survey_sentiment",
+    "id": "eng_survey_sentiment",
     "label": "Survey comment sentiment",
     "type": "numeric"
   },
   {
-    "id": "ind_transport_mention",
+    "id": "eng_transport_mention",
     "label": "Reference to transportation in the comment",
     "type": "ordered",
-    "base": 0,
+    "base": 1,
     "levels": {
       "1": "no-mention",
       "2": "brief",
@@ -199,10 +199,30 @@
     }
   },
   {
-    "id": "ind_reparticipation",
+    "id": "eng_c_matrix_low_variance",
+    "label": "Low variance in matrix in section c",
+    "type": "ordered",
+    "base": 1,
+    "levels": {
+      "1": "No",
+      "2": "Yes"
+    }
+  },
+  {
+    "id": "eng_late_trap",
+    "label": "Late trap",
+    "type": "ordered",
+    "base": 1,
+    "levels": {
+      "1": "No",
+      "2": "Yes"
+    }
+  },
+  {
+    "id": "eng_reparticipation",
     "label": "Explicit willingness to re-participate in the comment",
     "type": "ordered",
-    "base": 0,
+    "base": 2,
     "levels": {
       "1": "negative",
       "2": "no-mention",
@@ -210,7 +230,7 @@
     }
   },
   {
-    "id": "ind_altruistic",
+    "id": "eng_altruistic",
     "label": "Altruistic indication in the comment",
     "type": "ordered",
     "base": 1,
@@ -220,7 +240,7 @@
     }
   },
   {
-    "id": "ind_comment",
+    "id": "eng_comment",
     "label": "Comment text",
     "type": "ordered",
     "base": 1,

@@ -20,9 +20,15 @@ compute_timer_score <- function(df) {
       speeder_2 = get_score(a_timer_2),
       speeder_3 = get_score(a_timer_3)
     ) %>%
-    mutate(ind_speeder_score = rowSums(select(., starts_with("speeder_")))) %>%
-
-    return(
-      df_recoded
+    mutate(
+      eng_speeder_score = if_else(
+        rowSums(select(., starts_with("speeder_"))) > 0,
+        2,
+        1
+      )
     )
+
+  return(
+    df_recoded
+  )
 }

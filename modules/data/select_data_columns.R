@@ -23,7 +23,7 @@ select_data_columns <- function(df) {
       dv_retention,
       en03_comment,
       starts_with("att_"),
-      starts_with("ind_")
+      starts_with("eng_")
     )
 
   return(df_selected)

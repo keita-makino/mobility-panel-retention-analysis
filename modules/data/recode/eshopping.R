@@ -27,7 +27,7 @@ recode_eshopping <- function(df) {
       iv_online_shopping_non_grocery = case_when(
         non_grocery <= 0 ~ 1,
         non_grocery <= 4 ~ 2,
-        non_grocery <= 30 ~ 2,
+        non_grocery <= 30 ~ 3,
         TRUE ~ NA_real_
       ) %>%
         labelled(
@@ -52,7 +52,7 @@ recode_eshopping <- function(df) {
       iv_online_shopping_grocery = case_when(
         grocery <= 0 ~ 1,
         grocery <= 4 ~ 2,
-        grocery <= 30 ~ 2,
+        grocery <= 30 ~ 3,
         TRUE ~ NA_real_
       ) %>%
         labelled(

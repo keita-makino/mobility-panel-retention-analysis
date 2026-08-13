@@ -17,6 +17,8 @@ create_database <- function() {
   # Select columns
   df_selected <- select_data_columns(df_score_added)
 
+  export_retention_counts(df_selected, "retention_counts_final")
+
   write_sav(df_selected, "dist/data/database.sav")
 
   return(df_selected)

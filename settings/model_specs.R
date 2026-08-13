@@ -56,12 +56,12 @@ model_specs <- list(
       "att_30"
     ),
     engagement_indicators = c(
-      "ind_speeder_score",
-      "ind_survey_sentiment",
-      "ind_transport_mention",
-      "ind_reparticipation",
-      "ind_altruistic",
-      "ind_comment"
+      "eng_speeder_score",
+      "eng_survey_sentiment",
+      "eng_transport_mention",
+      "eng_comment",
+      "eng_c_matrix_low_variance",
+      "eng_late_trap"
     ),
     interaction_main = c(
       "iv_neighborhood",
@@ -78,11 +78,6 @@ model_specs <- list(
     ),
     interaction_prod = c("iv_distribution"),
     structural_ivs = c(
-      "iv_age",
-      "iv_gender",
-      "iv_income",
-      "iv_education",
-      "iv_children",
       "iv_distribution",
       "iv_neighborhood",
       "iv_commute_frequency",

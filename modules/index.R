@@ -14,7 +14,8 @@ filenames %>%
         !.x %in%
           c(
             file.path(base_path, "index.R")
-          )
+          ) &&
+          basename(.x) != "iclv.R"
       ) {
         source(.x)
       }

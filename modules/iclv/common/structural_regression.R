@@ -33,6 +33,8 @@ structural_regression <- function(database_with_scores, output_dir, variables) {
   structural_ivs <- get_variable_names_by_roles(c("structural_ivs"))
 
   for (variable in variables) {
+    print(paste("Running structural regression for variable:", variable))
+
     equation_table <- generate_variable_equation_table(
       variable = structural_ivs %>% get_variable_definitions_by_names()
     )
@@ -42,9 +44,21 @@ structural_regression <- function(database_with_scores, output_dir, variables) {
       paste(collapse = " + ") %>%
       paste0(variable, " ~ ", .)
 
-    coefs <- lm(
+    if (variable %>% str_detect("RC")) {
+      family = gaussian()
+      glm_data = database_with_scores
+    } else {
+      family = binomial()
+      glm_data = database_with_scores %>%
+        mutate(
+          !!sym(variable) := !!sym(variable) == 2
+        )
+    }
+
+    coefs <- glm(
       as.formula(formula_str),
-      data = database_with_scores
+      data = glm_data,
+      family = family
     ) %>%
       summary() %>%
       .$coefficients
@@ -53,6 +67,15 @@ structural_regression <- function(database_with_scores, output_dir, variables) {
     coef <- coefs %>%
       as_tibble() %>%
       rownames_to_column("variable") %>%
+      rename_all(
+        # convert Pr(>|\\w|) to P
+        ~ str_replace_all(
+          .,
+          c(
+            "Pr\\(>\\|\\w\\|\\)" = "P"
+          )
+        )
+      ) %>%
       mutate(variable = rnames)
 
     # Export the whole table to CSV
@@ -74,7 +97,7 @@ structural_regression <- function(database_with_scores, output_dir, variables) {
           TRUE ~ variable
         ),
         base_variable = coalesce(base_variable, variable),
-        is_significant = `Pr(>|t|)` < p_threshold,
+        is_significant = P < p_threshold,
         effect_size = abs(Estimate),
         effect_sign = sign(Estimate)
       ) %>%
