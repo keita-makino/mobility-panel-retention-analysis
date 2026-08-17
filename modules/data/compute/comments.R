@@ -34,7 +34,7 @@ compute_comments_sentiment <- function(df) {
       if (!is.null(result)) {
         return(result)
       }
-      message(glue("Retry {i}: JSON parse failed, raising temperature"))
+      message(sprintf("Retry %d: JSON parse failed, raising temperature", i))
       temperature <- temperature + 0.3
     }
     warning("All retries failed")
@@ -53,8 +53,8 @@ compute_comments_sentiment <- function(df) {
   df_comments <- df %>%
     filter(!is.na(en03_comment) & en03_comment != "-99999") %>%
     select(meta_response_id, en03_comment) %>%
-    mutate(index = row_number()) %>%
-    filter(!meta_response_id %in% already_done)
+    filter(!meta_response_id %in% already_done) %>%
+    mutate(index = row_number())
 
   df_comments %>%
     pwalk(function(meta_response_id, en03_comment, index) {

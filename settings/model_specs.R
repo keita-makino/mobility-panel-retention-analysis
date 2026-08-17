@@ -78,6 +78,11 @@ model_specs <- list(
     ),
     interaction_prod = c("iv_distribution"),
     structural_ivs = c(
+      "iv_age",
+      "iv_gender",
+      "iv_income",
+      "iv_education",
+      "iv_children",
       "iv_distribution",
       "iv_neighborhood",
       "iv_commute_frequency",

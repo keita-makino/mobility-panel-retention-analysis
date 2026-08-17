@@ -1,29 +1,24 @@
 select_data_columns <- function(df) {
+  model_variables <- get_variable_names_by_roles(
+    c(
+      "dv",
+      "fixed_ivs",
+      "flex_ivs",
+      "attitudinal_indicators",
+      "engagement_indicators",
+      "interaction_main",
+      "interaction_prod",
+      "structural_ivs"
+    ),
+    model_specs = CONFIG$ICLV_SPECS_HARD
+  ) %>%
+    unique()
+
   df_selected <- df %>%
     select(
       meta_response_id,
-      iv_age,
-      iv_gender,
-      iv_income,
-      iv_education,
-      iv_neighborhood,
-      iv_children,
-      iv_distribution,
-      iv_commute_frequency,
-      iv_remote_work_frequency,
-      iv_work_status,
-      iv_ldt,
-      iv_ridehailing,
-      iv_leisure_bus,
-      iv_leisure_rail,
-      iv_online_shopping_non_grocery,
-      iv_online_shopping_grocery,
-      iv_walk_days,
-      iv_bike_days,
-      dv_retention,
-      en03_comment,
-      starts_with("att_"),
-      starts_with("eng_")
+      all_of(model_variables),
+      # en03_comment,
     )
 
   return(df_selected)

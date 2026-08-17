@@ -1,3 +1,4 @@
 .env
 .claude/
 dist/
+probe_scores/

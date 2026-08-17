@@ -58,15 +58,13 @@
     }
   },
   {
-    "id": "iv_work_status",
-    "label": "Work status",
+    "id": "iv_working_or_studying",
+    "label": "Working or studying",
     "type": "categorical",
-    "base": 2,
+    "base": 1,
     "levels": {
-      "1": "Not Working / Small Worker",
-      "2": "Remote Worker",
-      "3": "Hybrid Worker",
-      "4": "Commuter"
+      "1": "Neither working nor studying",
+      "2": "Working or studying"
     }
   },
   {
@@ -180,7 +178,12 @@
   {
     "id": "eng_speeder_score",
     "label": "Speeder score",
-    "type": "numeric"
+    "type": "ordered",
+    "base": 1,
+    "levels": {
+      "1": "no",
+      "2": "yes"
+    }
   },
   {
     "id": "eng_survey_sentiment",
@@ -193,9 +196,8 @@
     "type": "ordered",
     "base": 1,
     "levels": {
-      "1": "no-mention",
-      "2": "brief",
-      "3": "substantial"
+      "1": "no",
+      "2": "yes"
     }
   },
   {

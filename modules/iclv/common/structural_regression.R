@@ -1,16 +1,21 @@
-structural_regression <- function(database_with_scores, output_dir, variables) {
-  p_threshold <- CONFIG$ICLV_SPECS$structural$significance_threshold
+structural_regression <- function(
+  database_with_scores,
+  output_dir,
+  variables,
+  model_specs = CONFIG$ICLV_SPECS
+) {
+  p_threshold <- model_specs$structural$significance_threshold
   if (is.null(p_threshold)) {
     p_threshold <- 0.01
   }
 
   require_sign_consistency <-
-    CONFIG$ICLV_SPECS$structural$require_sign_consistency
+    model_specs$structural$require_sign_consistency
   if (is.null(require_sign_consistency)) {
     require_sign_consistency <- TRUE
   }
 
-  effect_threshold <- CONFIG$ICLV_SPECS$structural$effect_threshold
+  effect_threshold <- model_specs$structural$effect_threshold
 
   # Create directory if not exists
   if (!dir.exists(file.path(output_dir, "structural"))) {
@@ -30,7 +35,10 @@ structural_regression <- function(database_with_scores, output_dir, variables) {
 
   significant_variables <- list()
 
-  structural_ivs <- get_variable_names_by_roles(c("structural_ivs"))
+  structural_ivs <- get_variable_names_by_roles(
+    c("structural_ivs"),
+    model_specs = model_specs
+  )
 
   for (variable in variables) {
     print(paste("Running structural regression for variable:", variable))

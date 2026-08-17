@@ -1,10 +1,13 @@
-get_variable_names_by_roles <- function(roles = NULL) {
+get_variable_names_by_roles <- function(
+  roles = NULL,
+  model_specs = CONFIG$ICLV_SPECS
+) {
   if (is.null(roles)) {
     warning("No roles provided. Returning NULL.")
     return(NULL)
   }
   return(
-    CONFIG$ICLV_SPECS$variables[roles] %>%
+    model_specs$variables[roles] %>%
       unlist() %>%
       unname()
   )
