@@ -1,5 +1,5 @@
-output_dir <- "dist/iclv_formative/202608162112"
-model_name <- "iclv_formative_r18"
+output_dir <- "dist/iclv_formative/202608162351"
+model_name <- "iclv_formative"
 
 if (exists("output_only") && output_only) {
   model <- apollo_loadModel(file.path(output_dir, model_name))
@@ -52,9 +52,6 @@ pca_result_att <- run_pca(
   output_dir,
   prefix = "attitudinal"
 )
-
-database_with_scores <- database %>%
-  left_join(pca_result_att$scores, by = "meta_response_id")
 
 structural_regression(
   database_with_scores,

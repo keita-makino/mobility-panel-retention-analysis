@@ -26,7 +26,7 @@ run_pca <- function(pca_data, target_dim, output_dir, prefix = "") {
         across(where(is.labelled), as.factor)
       )
 
-    cor_matrix_selected = hetcor(pca_matrix_selected %>% as.data.frame())
+    cor_matrix_selected <- hetcor(pca_matrix_selected %>% as.data.frame())
 
     if (
       any(
@@ -140,7 +140,7 @@ run_pca <- function(pca_data, target_dim, output_dir, prefix = "") {
     row.names = FALSE
   )
 
-  loadings_formatted = pca_result$loadings[] %>%
+  loadings_formatted <- pca_result$loadings[] %>%
     unclass() %>%
     as_tibble(rownames = "variable") %>%
     mutate(
@@ -157,7 +157,7 @@ run_pca <- function(pca_data, target_dim, output_dir, prefix = "") {
         str_remove("\\w{2}")
     )
 
-  loadings_formatted_selected = tibble(
+  loadings_formatted_selected <- tibble(
     "variable" = columns_original,
     "label" = get_variable_definitions_by_names(columns_original) %>%
       map_chr(
