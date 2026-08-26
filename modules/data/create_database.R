@@ -11,9 +11,7 @@ create_database <- function() {
   df_recoded <- recode_data(df_panel)
   message("3. after refusals:   ", nrow(df_recoded))
 
-  df_recoded %>%
-    filter(meta_distribution_channel == "longitudinal") %>%
-    count(uid4 = str_sub(UID, 4, 4), iv_distribution)
+  browser()
 
   # Exclude exceptional cases in the longitudinal panel
   df_panel_filtered <- exclude_exceptional_panel_cases(df_recoded)
