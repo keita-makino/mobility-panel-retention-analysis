@@ -44,13 +44,16 @@ load_data <- function() {
   print("Loading data...")
 
   # Load main data
-  data_2018_uid = read_csv(CONFIG$DATA_2018_UID_PATH) %>%
+  data_2018_uid <- read_csv(CONFIG$DATA_2018_UID_PATH) %>%
     select(UID, UID_OLD)
   data_2021 <- read_sav(CONFIG$DATA_2021_PATH) %>%
     filter(
       meta_finished == 1 &
         !(meta_distribution_channel == "opinion_panel" & is.na(gc))
     )
+
+  message("0. after completion screen: ", nrow(data_2021))
+
   data_2023 <- read_sav(CONFIG$DATA_2023_PATH)
 
   # Load zip data

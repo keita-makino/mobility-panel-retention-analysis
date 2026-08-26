@@ -26,7 +26,7 @@ recode_retention <- function(df) {
   export_retention_counts(df_recoded, "retention_counts_raw")
   export_retention_by_dataset(df_recoded, "retention_by_dataset")
 
-  df_recoded = df_recoded %>%
+  df_recoded <- df_recoded %>%
     filter(dv_retention != 1) %>%
     mutate(dv_retention = dv_retention - 1)
 
@@ -42,41 +42,49 @@ export_retention_counts <- function(df, filename) {
 }
 
 # Cross-tabulate the 3-level retention status by subsample for the paper's
-# summary table (Table 1). Longitudinal respondents are split by the 4th
-# character of UID: "O" = opinion panel, "C" = convenience, "L" = letter (mail).
+# summary table (Table 1). Subsamples come from recruitment_source; see
+# assign_recruitment_source() in recode/distribution.R for how they are derived.
+# The column order below follows the consolidation into the four analytical
+# channels: 1, then 2, then 3, then 4, then the records excluded from the
+# analytic sample.
 export_retention_by_dataset <- function(df, filename) {
   dataset_levels <- c(
     "opinion",
     "convenience",
     "mail",
     "longitudinal-opinion",
+    "reassigned-opinion",
+    "longitudinal-paper",
     "longitudinal-convenience",
-    "longitudinal-mail",
-    "unknown"
+    "reassigned-nonopinion",
+    "longitudinal-irregular",
+    "unrecognized"
   )
 
   wide <- df %>%
     mutate(
-      dataset = case_when(
-        meta_distribution_channel == "opinion_panel" ~ "opinion",
-        meta_distribution_channel == "convenience" ~ "convenience",
-        meta_distribution_channel == "mail_online" ~ "mail",
-        meta_distribution_channel == "longitudinal" &
-          str_sub(UID, 4, 4) == "O" ~ "longitudinal-opinion",
-        meta_distribution_channel == "longitudinal" &
-          str_sub(UID, 4, 4) == "C" ~ "longitudinal-convenience",
-        meta_distribution_channel == "longitudinal" &
-          str_sub(UID, 4, 4) == "L" ~ "longitudinal-mail",
-        TRUE ~ "unknown"
-      ),
+      recruitment_source = replace_na(recruitment_source, "unrecognized"),
       retention = case_when(
         dv_retention == 1 ~ "Refused",
         dv_retention == 2 ~ "Willing but did not participate",
         dv_retention == 3 ~ "Retention"
       )
     ) %>%
-    count(retention, dataset) %>%
-    pivot_wider(names_from = dataset, values_from = n, values_fill = 0)
+    count(retention, recruitment_source) %>%
+    pivot_wider(
+      names_from = recruitment_source,
+      values_from = n,
+      values_fill = 0
+    )
+
+  unmapped <- setdiff(names(wide), c("retention", dataset_levels))
+  if (length(unmapped) > 0) {
+    stop(
+      "export_retention_by_dataset: recruitment_source values missing from ",
+      "dataset_levels, so they would be dropped from the table and its total: ",
+      paste(unmapped, collapse = ", ")
+    )
+  }
 
   dataset_cols <- intersect(dataset_levels, names(wide))
 
@@ -92,6 +100,17 @@ export_retention_by_dataset <- function(df, filename) {
     summarise(across(-retention, sum)) %>%
     mutate(retention = "Total", .before = 1)
 
-  bind_rows(wide, total_row) %>%
-    write_csv(file.path("dist", "recode", paste0(filename, ".csv")))
+  result <- bind_rows(wide, total_row)
+
+  if (tail(result$Total, 1) != nrow(df)) {
+    stop(
+      "export_retention_by_dataset: table total (",
+      tail(result$Total, 1),
+      ") does not equal nrow(df) (",
+      nrow(df),
+      ")."
+    )
+  }
+
+  write_csv(result, file.path("dist", "recode", paste0(filename, ".csv")))
 }
