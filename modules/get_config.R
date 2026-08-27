@@ -6,6 +6,8 @@ get_config <- function() {
     source("settings/model_specs_hard.R", local = TRUE)
     list(
       DATA_2018_UID_PATH = Sys.getenv("DATA_2018_UID_PATH"),
+      OLD_DATA_NO_UID_DIR_PATH = Sys.getenv("OLD_DATA_NO_UID_DIR_PATH"),
+      OLD_DATA_WITH_UID_DIR_PATH = Sys.getenv("OLD_DATA_WITH_UID_DIR_PATH"),
       DATA_2021_PATH = Sys.getenv("DATA_2021_PATH"),
       DATA_2023_PATH = Sys.getenv("DATA_2023_PATH"),
       DATA_ZIP_PATH = Sys.getenv("DATA_ZIP_PATH"),

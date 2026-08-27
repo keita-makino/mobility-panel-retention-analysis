@@ -6,7 +6,6 @@ recode_data <- function(df) {
     recode_education() %>%
     recode_neighborhood() %>%
     recode_children() %>%
-    recode_distribution_channel() %>%
     recode_work() %>%
     recode_ldt() %>%
     recode_ridehailing() %>%

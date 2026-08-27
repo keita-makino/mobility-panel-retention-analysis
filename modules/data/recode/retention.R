@@ -53,17 +53,12 @@ export_retention_by_dataset <- function(df, filename) {
     "convenience",
     "mail",
     "longitudinal-opinion",
-    "reassigned-opinion",
     "longitudinal-paper",
-    "longitudinal-convenience",
-    "reassigned-nonopinion",
-    "longitudinal-irregular",
-    "unrecognized"
+    "longitudinal-convenience"
   )
 
   wide <- df %>%
     mutate(
-      recruitment_source = replace_na(recruitment_source, "unrecognized"),
       retention = case_when(
         dv_retention == 1 ~ "Refused",
         dv_retention == 2 ~ "Willing but did not participate",

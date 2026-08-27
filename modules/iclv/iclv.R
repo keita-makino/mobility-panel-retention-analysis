@@ -1,4 +1,4 @@
-output_dir <- "dist/iclv_formative/202608162351"
+output_dir <- "dist/iclv_formative/202608270226"
 model_name <- "iclv_formative"
 
 if (exists("output_only") && output_only) {
@@ -52,6 +52,9 @@ pca_result_att <- run_pca(
   output_dir,
   prefix = "attitudinal"
 )
+
+database_with_scores <- database %>%
+  left_join(pca_result_att$scores, by = "meta_response_id")
 
 structural_regression(
   database_with_scores,
