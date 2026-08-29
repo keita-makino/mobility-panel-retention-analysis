@@ -15,20 +15,20 @@ create_database <- function() {
   message("1. after CA filter:  ", nrow(df_ca))
   save_stage(df_ca, "01_after_ca_filter")
 
-  # Merge 2021 and 2023 data
-  df_panel <- get_panel_data(df_ca, DATA$data_2023)
-  message("2. after 2023 join:  ", nrow(df_panel))
-  save_stage(df_panel, "02_after_2023_join")
-
   # Determine the analytical sample before sample-dependent recoding.
-  df_panel_filtered <- df_panel %>%
+  df_distribution_filtered <- df_ca %>%
     recode_distribution_channel() %>%
     filter(!is.na(iv_distribution))
-  message("3. after distribution filter: ", nrow(df_panel_filtered))
-  save_stage(df_panel_filtered, "03_after_distribution_filter")
+  message("2. after distribution filter: ", nrow(df_distribution_filtered))
+  save_stage(df_distribution_filtered, "02_after_distribution_filter")
+
+  # Merge 2021 and 2023 data
+  df_panel <- get_panel_data(df_distribution_filtered, DATA$data_2023)
+  message("3. after 2023 join:  ", nrow(df_panel))
+  save_stage(df_panel, "03_after_2023_join")
 
   # Recode variables
-  df_recoded <- recode_data(df_panel_filtered)
+  df_recoded <- recode_data(df_panel)
   message("4. after refusals:   ", nrow(df_recoded))
   save_stage(df_recoded, "04_after_recode")
 
