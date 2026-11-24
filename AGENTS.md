@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file gives Claude Code persistent context for this repository. Read it before making changes.
+This file gives coding agents (Claude Code, Codex) persistent context for this repository. Read it before making changes.
 
 ## Project overview
 
@@ -99,10 +99,25 @@ Until then, do not add `targets` machinery.
 
 Work on **one step at a time**, in separate sessions. Do not bundle steps.
 
-## Working with Claude Code on this repo
+## Working on this repo (all agents)
 
 - Before making changes, propose a plan and wait for approval. Do not start editing files immediately.
 - When fixing the generator, run the generated Apollo file end-to-end (generation → estimation start) to confirm it parses, even if full estimation is too slow to complete in-session.
 - Do not introduce new dependencies without asking.
 - Do not reformat unrelated files.
-- Commit messages should reference which roadmap step the change belongs to.
+- Commit messages should reference which roadmap step the change belongs to. Work on the Chapter 3 attrition-bias analysis is a separate workstream (see `docs/agents/HANDOFF.md`); use `attrition` instead of a roadmap step there.
+
+## Data access (research data, strict)
+
+- Paths to the research data are in `.env` (gitignored). Never print, copy or commit values from `.env`, `dist/` or `test/`.
+- Without explicit permission from the user in the current conversation, do not read respondent-level values. Allowed by default: column names, variable labels and question wording (for example `haven::read_sav(path, n_max = 0)`).
+- Aggregates (counts, percent missing, cross-tabulations) need the user's explicit permission for each request. Never output row-level data.
+- Never send data or `.env` contents to external services.
+
+## Handoff between agents
+
+Only one agent works in this checkout at a time. Shared state lives in `docs/agents/HANDOFF.md`.
+
+- **Start:** read `docs/agents/HANDOFF.md`, then run `git status` and `git log -5`. If **Active agent** is not `none`, or the working tree has changes the handoff does not describe, stop and ask the user. Otherwise set **Active agent** to yourself.
+- **End:** update Status, Decisions, Open questions and Next steps, and set **Active agent** to `none`. Do not commit unless the user asks.
+- Do not write names, email addresses, absolute paths or data file paths in the handoff file.
