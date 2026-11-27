@@ -1,4 +1,6 @@
 .env
 .claude/
+.reference/
 dist/
 test/
+/docs/agents/HANDOFF.md

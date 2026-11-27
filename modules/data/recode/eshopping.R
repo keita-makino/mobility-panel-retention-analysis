@@ -40,7 +40,7 @@ recode_eshopping <- function(df) {
       grocery = case_when(
         is.na(f01f_freq_online_grocery_home_2021) ~ 0,
         f01f_freq_online_grocery_home_2021 == "0%" ~ 0,
-        f01f_freq_online_grocery_home_2021 == "0-7" ~ 1.5,
+        f01f_freq_online_grocery_home_2021 == "0-7" ~ 3.5,
         f01f_freq_online_grocery_home_2021 == "1-2" ~ 1.5,
         f01f_freq_online_grocery_home_2021 == "None" ~ 0,
         f01f_freq_online_grocery_home_2021 == "O" ~ 0,

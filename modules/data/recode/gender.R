@@ -1,4 +1,4 @@
-recode_gender <- function(df) {
+recode_gender <- function(df, diagnostic_rows = seq_len(nrow(df))) {
   print("Recoding gender variable")
 
   df_recoded <- df %>%
@@ -16,7 +16,9 @@ recode_gender <- function(df) {
     )
 
   # Check if any of the gender variable is NA
-  print_values_with_na(df_recoded, iv_gender, b05_gender)
+  if (!is.null(diagnostic_rows)) {
+    print_values_with_na(df_recoded[diagnostic_rows, ], iv_gender, b05_gender)
+  }
 
   return(df_recoded %>% select(-b05_gender))
 }

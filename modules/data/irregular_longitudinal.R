@@ -89,7 +89,7 @@ output_irregular_longitudinal_recode <- function(df) {
       if (is.na(record_to_check$meta_external_reference) | record_to_check$meta_external_reference == "") {
         return(paste0("invalid-longitudinal-", record_to_check$wave))
       } else {
-        print(paste0("longitudinal record of ", record_to_check$wave, " with external reference: ", record_to_check$meta_external_reference))
+        message("Following external reference from wave: ", record_to_check$wave)
         return(retrieve_matching_records_by_str(record_to_check$meta_external_reference))
       }
     }
@@ -100,11 +100,11 @@ output_irregular_longitudinal_recode <- function(df) {
       filter(meta_response_id == str_to_check)
 
     if (nrow(match_by_qualtrics_id) > 1) {
-      print(paste0("Found multiple matches for qualtrics ID: ", str_to_check))
+      message("Found multiple matches for Qualtrics ID")
       print(paste0("Trying the first match in wave: ", match_by_qualtrics_id$wave[1]))
       return(match_by_qualtrics_id[1, ] %>% classify_2020_record())
     } else if (nrow(match_by_qualtrics_id) == 1) {
-      print(paste0("Found match for qualtrics ID: ", str_to_check, " in wave: ", match_by_qualtrics_id$wave))
+      message("Found Qualtrics ID match in wave: ", match_by_qualtrics_id$wave)
       return(match_by_qualtrics_id %>% classify_2020_record())
     } else {
       return("invalid-no-qualtrics-id")
@@ -118,11 +118,11 @@ output_irregular_longitudinal_recode <- function(df) {
       filter(UID == str_to_check)
 
     if (nrow(match_by_uid) > 1) {
-      print(paste0("Found multiple matches for UID: ", str_to_check))
+      message("Found multiple matches for UID")
       print(paste0("Trying the first match in wave: ", match_by_uid$wave[1]))
       return(match_by_uid[1, ] %>% classify_2020_record())
     } else if (nrow(match_by_uid) == 1) {
-      print(paste0("Found match for UID: ", str_to_check, " in wave: ", match_by_uid$wave))
+      message("Found UID match in wave: ", match_by_uid$wave)
       return(match_by_uid %>% classify_2020_record())
     } else {
       return("invalid-no-uid")
@@ -132,7 +132,6 @@ output_irregular_longitudinal_recode <- function(df) {
 
 
   retrieve_matching_records_by_str <- function(str_to_check) {
-    print(paste0("Searching for matches for: ", str_to_check))
     is_qualtrics_id <- str_to_check %>% str_detect("^R_")
     is_uid <- str_to_check %>% str_detect("^20[A-Z]L")
     is_old_uid <- str_to_check %>% str_detect("^\\d{5,6}")

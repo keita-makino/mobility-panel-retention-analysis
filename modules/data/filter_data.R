@@ -1,4 +1,4 @@
-filter_data <- function(df) {
+filter_data <- function(df, keep_all = FALSE) {
   filter_variables <- df %>%
     select(starts_with(c("iv_", "dv_", "att_"))) %>%
     names()
@@ -28,11 +28,12 @@ filter_data <- function(df) {
     " rows excluded."
   )
 
+  if (keep_all) {
+    return(df %>% mutate(eligible_iclv = !rows_to_exclude, dv_retention = dv_retention - 1))
+  }
+
   df_filtered <- df %>%
-    filter(
-      # Exclude if any of the iv or dv variables is NA
-      !if_any(starts_with(c("iv_", "dv_", "att_")), is.na)
-    ) %>%
+    filter(!rows_to_exclude) %>%
     mutate(dv_retention = dv_retention - 1)
 
   return(df_filtered)

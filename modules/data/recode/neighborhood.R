@@ -1,4 +1,4 @@
-recode_neighborhood <- function(df) {
+recode_neighborhood <- function(df, diagnostic_rows = seq_len(nrow(df))) {
   print("Recoding neighborhood variable")
 
   df_recoded <- df %>%
@@ -17,7 +17,9 @@ recode_neighborhood <- function(df) {
         )
     )
 
-  print_values_with_na(df_recoded, iv_neighborhood, d03_neighborhood_type)
+  if (!is.null(diagnostic_rows)) {
+    print_values_with_na(df_recoded[diagnostic_rows, ], iv_neighborhood, d03_neighborhood_type)
+  }
 
   return(df_recoded %>% select(-d03_neighborhood_type))
 }

@@ -1,4 +1,4 @@
-recode_children <- function(df) {
+recode_children <- function(df, diagnostic_rows = seq_len(nrow(df))) {
   print("Recoding children variable")
 
   df_recoded <- df %>%
@@ -17,7 +17,9 @@ recode_children <- function(df) {
     )
 
   # Check if any of the age variable is NA
-  print_values_with_na(df_recoded, iv_children, d02b_hh_comp_under18)
+  if (!is.null(diagnostic_rows)) {
+    print_values_with_na(df_recoded[diagnostic_rows, ], iv_children, d02b_hh_comp_under18)
+  }
 
   return(df_recoded %>% select(-d02b_hh_comp_under18))
 }

@@ -17,6 +17,7 @@ select_data_columns <- function(df) {
   df_selected <- df %>%
     select(
       meta_response_id,
+      any_of(".database_row"),
       all_of(model_variables),
       # en03_comment,
     )

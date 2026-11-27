@@ -1,4 +1,4 @@
-recode_age <- function(df) {
+recode_age <- function(df, diagnostic_rows = seq_len(nrow(df))) {
   print("Recoding age variable")
 
   df_recoded <- df %>%
@@ -19,7 +19,9 @@ recode_age <- function(df) {
     )
 
   # Check if any of the age variable is NA
-  print_values_with_na(df_recoded, iv_age, b01_yearborn)
+  if (!is.null(diagnostic_rows)) {
+    print_values_with_na(df_recoded[diagnostic_rows, ], iv_age, b01_yearborn)
+  }
 
   return(df_recoded %>% select(-b01_yearborn))
 }

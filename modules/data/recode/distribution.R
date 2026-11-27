@@ -54,11 +54,11 @@ CHANNEL_MAP <- c(
   "longitudinal-convenience" = 4
 )
 
-recode_distribution_channel <- function(df) {
+recode_distribution_channel <- function(df, data_2018_uid = DATA$data_2018_uid) {
   print("Recoding distribution channel variable")
 
   df_recoded <- df %>%
-    left_join(DATA$data_2018_uid, by = c("UID" = "UID")) %>%
+    left_join(data_2018_uid, by = c("UID" = "UID")) %>%
     assign_recruitment_source() %>%
     mutate(
       iv_distribution = unname(CHANNEL_MAP[recruitment_source]) %>%

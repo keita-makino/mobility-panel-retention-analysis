@@ -1,4 +1,4 @@
-recode_work <- function(df) {
+recode_work <- function(df, diagnostic_rows = seq_len(nrow(df))) {
   print("Recoding work variable")
 
   df_recoded <- df %>%
@@ -76,57 +76,59 @@ recode_work <- function(df) {
       )
     )
 
-  # Check if any of the work variable is NA
-  print_values_with_na(
-    df_recoded,
-    iv_commute_frequency,
-    c(
-      c02_work_full_2021_dv,
-      c02_work_part_2021_dv,
-      c02_work_self_employ_2021_dv,
-      c02_work_2jobs_2021_dv,
-      c02_work_unpaid_2021_dv,
-      c02_work_other_2021_dv,
-      c07a_work_location_primary_2021,
-      c07c_work_location_home_2021
+  if (!is.null(diagnostic_rows)) {
+    df_diagnostics <- df_recoded[diagnostic_rows, ]
+    print_values_with_na(
+      df_diagnostics,
+      iv_commute_frequency,
+      c(
+        c02_work_full_2021_dv,
+        c02_work_part_2021_dv,
+        c02_work_self_employ_2021_dv,
+        c02_work_2jobs_2021_dv,
+        c02_work_unpaid_2021_dv,
+        c02_work_other_2021_dv,
+        c07a_work_location_primary_2021,
+        c07c_work_location_home_2021
+      )
     )
-  )
 
-  print_values_with_na(
-    df_recoded,
-    iv_remote_work_frequency,
-    c(
-      c02_work_full_2021_dv,
-      c02_work_part_2021_dv,
-      c02_work_self_employ_2021_dv,
-      c02_work_2jobs_2021_dv,
-      c02_work_unpaid_2021_dv,
-      c02_work_other_2021_dv,
-      c07a_work_location_primary_2021,
-      c07c_work_location_home_2021
+    print_values_with_na(
+      df_diagnostics,
+      iv_remote_work_frequency,
+      c(
+        c02_work_full_2021_dv,
+        c02_work_part_2021_dv,
+        c02_work_self_employ_2021_dv,
+        c02_work_2jobs_2021_dv,
+        c02_work_unpaid_2021_dv,
+        c02_work_other_2021_dv,
+        c07a_work_location_primary_2021,
+        c07c_work_location_home_2021
+      )
     )
-  )
 
-  print_values_with_na(
-    df_recoded,
-    iv_working_or_studying,
-    c(
-      c01_student_full_inperson_2021_dv,
-      c01_student_full_online_2021_dv,
-      c01_student_part_inperson_2021_dv,
-      c01_student_part_online_2021_dv,
-      c01_student_online_class_2021_dv,
-      c01_student_not_2021_dv,
-      c02_work_full_2021_dv,
-      c02_work_part_2021_dv,
-      c02_work_self_employ_2021_dv,
-      c02_work_2jobs_2021_dv,
-      c02_work_unpaid_2021_dv,
-      c02_work_other_2021_dv,
-      c07a_work_location_primary_2021,
-      c07c_work_location_home_2021
+    print_values_with_na(
+      df_diagnostics,
+      iv_working_or_studying,
+      c(
+        c01_student_full_inperson_2021_dv,
+        c01_student_full_online_2021_dv,
+        c01_student_part_inperson_2021_dv,
+        c01_student_part_online_2021_dv,
+        c01_student_online_class_2021_dv,
+        c01_student_not_2021_dv,
+        c02_work_full_2021_dv,
+        c02_work_part_2021_dv,
+        c02_work_self_employ_2021_dv,
+        c02_work_2jobs_2021_dv,
+        c02_work_unpaid_2021_dv,
+        c02_work_other_2021_dv,
+        c07a_work_location_primary_2021,
+        c07c_work_location_home_2021
+      )
     )
-  )
+  }
 
   return(
     df_recoded %>%

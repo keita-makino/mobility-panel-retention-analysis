@@ -27,17 +27,29 @@ source("modules/index.R")
 CONFIG <- get_config()
 
 main <- function(overwrite_data = FALSE) {
-  if (!file.exists("dist/data/database.sav") | overwrite_data) {
-    DATA <- load_data()
-    database <- create_database()
-  } else {
-    database <- read_sav("dist/data/database.sav")
+  database_path <- file.path("dist", "data", "database.sav")
+  database <- NULL
+  if (file.exists(database_path) && !overwrite_data) {
+    database <- read_sav(database_path)
+  }
+
+  required_columns <- c(
+    "eligible_iclv", "eligible_logit", "passes_2021_screen", "logit_first_time", "is_ca", "zip_status_2021",
+    "status_2023", "status_2023_issue", "screening_reason_2023", "is_ca_2023", "logit_email_entered_2021",
+    "logit_weekly_vmt", "logit_monthly_modes", "logit_commute_frequency",
+    "logit_commute_distance", "logit_shopping", "logit_transit", "logit_shared_mobility",
+    "logit_vmt_weekly_adj", "logit_vmt_weekly_flag", "logit_exclusion"
+  )
+  cache_matches_sample <- all(required_columns %in% names(database)) &&
+    identical(
+      as.logical(database$eligible_logit),
+      with(database, logit_sample_eligibility(passes_2021_screen, logit_first_time, is_ca, logit_exclusion))
+    )
+  if (!cache_matches_sample) {
+    database <- create_database(load_data())
   }
 
   assign("database", database, envir = globalenv())
-
-  # apollo(database, output_only = TRUE, use_latest_folder = TRUE)
-  iclv(database)
 }
 
 main(overwrite_data = FALSE)
