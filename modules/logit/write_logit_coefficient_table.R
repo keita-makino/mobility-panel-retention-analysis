@@ -1,7 +1,8 @@
 # Formatted coefficient sheet in the layout of the user's earlier ICLV summary
 # workbook: variable, level, then the log-odds with stars for each model and
-# specification. Cells without a star (p >= 0.1) are grey through conditional
-# formatting, so the colour follows a value that is edited by hand. Built from
+# specification. Conditional formatting colours the font (grey without a star,
+# green or orange for a significant positive or negative value), so the colour
+# follows a value that is edited by hand. Built from
 # the result object of run_logit_models() only; no data are read.
 
 LOGIT_TABLE_MODEL_TITLES <- c(
@@ -166,7 +167,7 @@ write_logit_coefficient_table <- function(wb, sheet, result, variables = read_lo
   }
   r <- r + 2L
   notes <- c(
-    "Log-odds of the outcome. *** p < 0.01, ** p < 0.05, * p < 0.1; grey = p >= 0.1.",
+    "Log-odds of the outcome. *** p < 0.01, ** p < 0.05, * p < 0.1; green = significant positive, orange = significant negative, grey = p >= 0.1.",
     "Coefficient p-values use robust (HC0) standard errors; the LR tests use the likelihood-ratio p-value.",
     "M0: channel only; M1: + controls; M2: + travel groups V, S and O. Base category in parentheses.",
     "Income relative to rent: a missing income band is set to 0 with the missing dummy.",
@@ -207,9 +208,19 @@ write_logit_coefficient_table <- function(wb, sheet, result, variables = read_lo
   openxlsx::addStyle(wb, sheet, openxlsx::createStyle(fontColour = "#595959", fontSize = 9),
                      rows = note_rows, cols = 1, gridExpand = TRUE)
 
-  # Grey for cells without a star, as in the summary workbook ("~*" is a literal asterisk).
+  # Font colours: grey without a star and dark orange with a minus sign, as in
+  # the summary workbook ("~*" is a literal asterisk), plus dark green for a
+  # significant positive coefficient (user, 2026-11-27). openxlsx gives a later
+  # rule the higher priority, so grey beats both sign colours and orange beats
+  # green on a significant negative. The LR tests get grey only.
+  green <- openxlsx::createStyle(fontColour = "#006100")
+  orange <- openxlsx::createStyle(fontColour = "#843C0C")
   grey <- openxlsx::createStyle(fontColour = "#BFBFBF")
   for (cols in model_cols) {
+    openxlsx::conditionalFormatting(wb, sheet, cols = cols, rows = coefficient_rows,
+                                    type = "contains", rule = "~*", style = green)
+    openxlsx::conditionalFormatting(wb, sheet, cols = cols, rows = coefficient_rows,
+                                    type = "contains", rule = "-", style = orange)
     for (rows_range in list(coefficient_rows, lr_rows)) {
       openxlsx::conditionalFormatting(wb, sheet, cols = cols, rows = rows_range,
                                       type = "notContains", rule = "~*", style = grey)
