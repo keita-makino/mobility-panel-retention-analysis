@@ -24,13 +24,12 @@ create_database <- function(data = DATA) {
 
 logit_sample_eligibility <- function(passes_2021_screen, logit_first_time, is_ca,
                                      logit_exclusion = NA_character_) {
-  # The committee's population is California first-timers (2026-11-25) minus
-  # the A3c/A3d exclusions in flag_logit_exclusions() (2026-11-26). Without
-  # `logit_exclusion` this gives the population before those exclusions.
-  california_only <- TRUE
+  # The committee's population is California first-timers minus the A3c/A3d
+  # exclusions in flag_logit_exclusions(). Without `logit_exclusion` this
+  # gives the population before those exclusions.
   # A saved database stores a missing exclusion as a blank string.
   excluded <- !is.na(logit_exclusion) & nzchar(as.character(logit_exclusion))
-  passes_2021_screen & logit_first_time & (!california_only | is_ca) & !excluded
+  passes_2021_screen & logit_first_time & is_ca & !excluded
 }
 
 build_database <- function(data) {
@@ -49,20 +48,15 @@ build_database <- function(data) {
     stop("ZIP lookup changed the number or order of 2021 rows.", call. = FALSE)
   }
 
-  df_logit_panel <- df_with_zip
-  if (!is.null(data$data_logit_email)) {
-    df_logit_panel <- df_logit_panel %>%
-      left_join(
-        data$data_logit_email,
-        by = c("meta_response_id" = "ResponseId"),
-        na_matches = "never",
-        relationship = "many-to-one"
-      )
-  }
-  df_logit_panel <- df_logit_panel %>%
+  df_logit_panel <- df_with_zip %>%
+    left_join(
+      data$data_logit_email,
+      by = c("meta_response_id" = "ResponseId"),
+      na_matches = "never",
+      relationship = "many-to-one"
+    ) %>%
     join_status_2023(data$data_2023, data$data_2023_all) %>%
-    # The 2021 opt-out item is a checkbox; an unchecked (blank) box means consent.
-    recode_logit_disposition(starts_observable = TRUE, missing_opt_out_is_no = TRUE) %>%
+    recode_logit_disposition() %>%
     flag_logit_exclusions(data$data_2023, data$data_2023_all, data$data_logit_email_text) %>%
     mutate(
       eligible_logit = logit_sample_eligibility(passes_2021_screen, logit_first_time, is_ca, logit_exclusion)

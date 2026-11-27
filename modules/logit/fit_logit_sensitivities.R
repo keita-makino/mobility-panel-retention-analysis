@@ -6,7 +6,6 @@ fit_logit_sensitivities <- function(data, controls, travel_groups) {
   channel <- "logit_channel"
   travel <- unlist(travel_groups, use.names = FALSE)
   predictors <- c(channel, controls, travel)
-  logit_require_columns(data, c(predictors, "logit_first_time", "C", "R", "R_all", "D5"))
 
   fit_m2 <- function(input, model, keep = rep(TRUE, nrow(input))) {
     tryCatch({

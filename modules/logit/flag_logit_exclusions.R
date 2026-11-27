@@ -18,17 +18,6 @@
 # link flags from join_status_2023(), not status_2023, so it can run before
 # eligibility is set. Only the reason is returned; no email leaves this function.
 flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
-  logit_require_columns(panel, c(
-    "meta_response_id", "UID", "PID", "logit_channel", "logit_first_time",
-    "passes_2021_screen", "is_ca", "retained_2023", "raw_reached_2023", "gc_pass_2023"
-  ))
-  logit_require_columns(retained, "ResponseId")
-  logit_require_columns(raw, c(
-    "ResponseId", "ExternalReference", "RecipientEmail", "EN1_4",
-    "Timer_03_Page_Submit", "Timer_E2_Page_Submit", "gc", "A_i", "A_aa"
-  ))
-  logit_require_columns(email_2021, c("ResponseId", "email"))
-
   trim_id <- function(x) {
     x <- trimws(as.character(x))
     x[!nzchar(x)] <- NA_character_

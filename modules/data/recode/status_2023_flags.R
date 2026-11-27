@@ -1,6 +1,4 @@
 recode_status_2023_flags <- function(df) {
-  logit_require_columns(df, c("Timer_03_Page_Submit", "Timer_E2_Page_Submit", "gc", "A_i", "A_aa"))
-
   df_recoded <- df %>%
     ungroup() %>%
     mutate(

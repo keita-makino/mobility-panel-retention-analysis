@@ -1,8 +1,6 @@
 # Keep one set of observations per linked ID. Equally advanced attempts with
 # different evidence are flagged so their order in the export cannot decide BO/SO/IE.
 prepare_status_2023_attempts <- function(raw) {
-  logit_require_columns(raw, c("ExternalReference", "Progress"))
-
   attempts <- raw %>%
     recode_status_2023_flags() %>%
     transmute(
@@ -41,40 +39,17 @@ prepare_status_2023_attempts <- function(raw) {
 }
 
 join_status_2023 <- function(panel, retained, raw) {
-  logit_require_columns(panel, "UID")
-  logit_require_columns(retained, "ExternalReference")
-  raw_available <- !is.null(raw)
-  if (!raw_available) {
-    # Older callers supplied only the retained export. No start/nonresponse
-    # inference is possible for unmatched consenters in those panels.
-    raw <- tibble(
-      ExternalReference = character(),
-      Timer_03_Page_Submit = numeric(),
-      Timer_E2_Page_Submit = numeric(),
-      gc = character(),
-      A_i = numeric(),
-      A_aa = numeric(),
-      Progress = numeric()
-    )
-  }
   attempts <- prepare_status_2023_attempts(raw) %>%
     mutate(raw_matched_2023 = TRUE, .before = 1)
   retained_ids <- trimws(as.character(retained$ExternalReference))
   if (anyDuplicated(retained_ids[!is.na(retained_ids) & nzchar(retained_ids)])) {
     stop("Duplicate linked IDs in the retained export.", call. = FALSE)
   }
-  if ("home_state" %in% names(retained)) {
-    retained_home <- recode_is_ca_2023(retained) %>%
-      transmute(reference = .env$retained_ids, is_ca_2023)
-  } else {
-    warning("Retained export has no home_state; is_ca_2023 is missing.", call. = FALSE)
-    retained_home <- tibble(reference = retained_ids, is_ca_2023 = NA)
-  }
-  retained_home <- retained_home %>% filter(!is.na(reference), nzchar(reference))
+  retained_home <- recode_is_ca_2023(retained) %>%
+    transmute(reference = .env$retained_ids, is_ca_2023) %>%
+    filter(!is.na(reference), nzchar(reference))
 
   df_panel <- panel %>%
-    # Replace any flags carried by an already joined panel.
-    select(-any_of(c(setdiff(names(attempts), "reference"), "is_ca_2023"))) %>%
     mutate(
       .logit_uid = na_if(trimws(as.character(UID)), ""),
       retained_2023 = if_else(!is.na(.logit_uid), .logit_uid %in% .env$retained_ids, NA)
@@ -94,7 +69,7 @@ join_status_2023 <- function(panel, retained, raw) {
     ) %>%
     mutate(
       raw_matched_2023 = if_else(
-        .env$raw_available & !is.na(.logit_uid),
+        !is.na(.logit_uid),
         coalesce(raw_matched_2023, FALSE),
         NA
       ),

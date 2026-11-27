@@ -1,13 +1,4 @@
 assign_status_2023 <- function(panel) {
-  logit_require_columns(
-    panel,
-    c(
-      "eligible_logit", "D1", "D2", "C", "D3", "D4", "retained_2023",
-      "raw_matched_2023", "started_2023", "raw_reached_2023", "gc_pass_2023",
-      "ineligible_2023", "screened_out_2023", "screening_reason_2023", "attempt_conflict_2023"
-    )
-  )
-
   df_status <- panel %>%
     mutate(
       # D1 is NA when the 2021 email lookup could not be matched.

@@ -14,34 +14,7 @@ logit_variable_catalogue <- function(variables = read_logit_variables()) {
 
 logit_variable_sources <- function(catalogue = read_logit_variables()) {
   if (!is.data.frame(catalogue)) return(lapply(catalogue, `[[`, "source"))
-  # A previously returned inventory can also be supplied as the catalogue.
-  if (is.character(catalogue$source)) return(logit_variable_sources()[catalogue$variable])
   setNames(as.list(catalogue$source), catalogue$variable)
-}
-
-logit_factor <- function(x) {
-  if (haven::is.labelled(x)) {
-    return(haven::as_factor(x, levels = "labels"))
-  }
-  x
-}
-
-logit_predictor <- function(x, variable) {
-  x <- logit_factor(x)
-  if (variable == "iv_working_or_studying") {
-    if (is.numeric(x)) x <- factor(x, levels = 1:2, labels = c("Neither working nor studying", "Working or studying"))
-    x <- as.character(x)
-    x[is.na(x)] <- "missing"
-    return(factor(x, levels = c("Neither working nor studying", "Working or studying", "missing")))
-  }
-  x
-}
-
-logit_eligible_rows <- function(data) {
-  if ("eligible_logit" %in% names(data)) {
-    return(data$eligible_logit %in% TRUE)
-  }
-  data$logit_first_time %in% TRUE
 }
 
 logit_inventory <- function(
@@ -307,12 +280,6 @@ logit_candidate_missingness <- function(data, first_time, consent = data$C, sour
                             eligible_n = integer(), percent_missing = numeric()))
   for (candidate in candidates) {
     columns <- unlist(sources[[paste0("logit_", candidate)]], use.names = FALSE)
-    if (candidate == "monthly_modes") {
-      # Accept both the named items and older catalogues that used globs.
-      columns <- unique(unlist(lapply(columns, function(pattern) {
-        grep(utils::glob2rx(pattern), names(data), value = TRUE)
-      })))
-    }
     for (source in intersect(columns, names(data))) {
       x <- data[[source]]
       missing <- is.na(x)

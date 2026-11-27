@@ -11,7 +11,6 @@ logit_missing_rule <- function(data, predictors, threshold = 0.01) {
   empty <- data.frame(variable = character(), eligible_n = integer(), n_missing = integer(),
                       percent_missing = numeric(), treatment = character())
   if (!length(predictors)) return(empty)
-  logit_require_columns(data, predictors)
   eligible <- logit_eligible_rows(data)
   rows <- lapply(predictors, function(variable) {
     x <- logit_predictor(data[[variable]][eligible], variable)
@@ -39,7 +38,6 @@ get_logit_estimation_sample <- function(data, model, predictors, keep = rep(TRUE
   model <- match.arg(model, c("A", "B1", "B2"))
   outcome <- c(A = "R_all", B1 = "C", B2 = "R")[[model]]
   columns <- c(outcome, predictors)
-  logit_require_columns(data, c("logit_first_time", "C", columns))
   eligible <- logit_eligible_rows(data) & keep %in% TRUE
   if (model == "B2") eligible <- eligible & data$C %in% TRUE
 

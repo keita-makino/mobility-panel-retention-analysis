@@ -9,7 +9,7 @@ if (exists("output_only") && output_only) {
 }
 
 database <- read_sav("dist/data/database.sav") %>%
-  filter(if ("eligible_iclv" %in% names(.)) eligible_iclv == 1 else TRUE) %>%
+  filter(eligible_iclv == 1) %>%
   mutate(
     across(
       c(starts_with("att_")),

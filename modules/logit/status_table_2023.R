@@ -1,9 +1,9 @@
 # Status table for the committee's 2026-11-25 template: rows A1-C7a by 2021
 # channel, the K1-K4 identities and a note per row. The population is
 # first-time respondents who lived in California in 2021 and passed the 2021
-# screen, minus the A3c/A3d exclusions (`logit_exclusion`). It does not depend
-# on `california_only` in the logit settings. A3c and A3d are not in the
-# 2026-11-25 template; add those two rows (and to K1) before writing it.
+# screen, minus the A3c/A3d exclusions (`logit_exclusion`). A3c and A3d are
+# not in the 2026-11-25 template; add those two rows (and to K1) before
+# writing it.
 #
 # Usage:
 #   result <- status_table_2023(database)
@@ -53,12 +53,6 @@ status_table_definitions <- function() {
 }
 
 status_table_2023 <- function(database, chapter_figures = status_table_chapter_figures()) {
-  logit_require_columns(database, c(
-    "logit_first_time", "logit_channel", "zip_status_2021", "passes_2021_screen", "logit_exclusion",
-    "D1", "D2", "C", "status_2023", "status_2023_issue", "screening_reason_2023", "is_ca_2023",
-    "raw_matched_2023", "raw_reached_2023", "gc_pass_2023"
-  ))
-
   # A saved database stores flags as numbers and blank strings for missing text.
   as_flag <- function(x) as.logical(haven::zap_labels(x))
   as_text <- function(x) {
