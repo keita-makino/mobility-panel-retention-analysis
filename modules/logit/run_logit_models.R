@@ -70,7 +70,7 @@ logit_sensitivity_tables <- function(sensitivities) {
   list(summary = do.call(rbind, summary), marginal_effects_pp = do.call(rbind, effects))
 }
 
-write_logit_results <- function(result, output_path, overwrite = FALSE) {
+write_logit_results <- function(result, output_path, overwrite = FALSE, variables = read_logit_variables()) {
   if (file.exists(output_path) && !overwrite) {
     stop("Output workbook exists. Set overwrite = TRUE to replace it.", call. = FALSE)
   }
@@ -94,6 +94,8 @@ write_logit_results <- function(result, output_path, overwrite = FALSE) {
     `Sensitivity AMEs` = sensitivity$marginal_effects_pp
   )
   wb <- openxlsx::createWorkbook()
+  # The formatted table comes first; the plain sheets keep the full numbers.
+  write_logit_coefficient_table(wb, "Coefficients (table)", result, variables)
   for (name in names(sheets)) {
     openxlsx::addWorksheet(wb, name)
     if (!is.null(sheets[[name]])) openxlsx::writeData(wb, name, sheets[[name]])
@@ -126,7 +128,7 @@ run_logit_models <- function(
     sample_flow = logit_sample_flow(data, fits),
     missing_rule = fits[[1]]$missing_rule
   )
-  write_logit_results(result, output_path, overwrite)
+  write_logit_results(result, output_path, overwrite, variables)
   message("Logit results written: ", output_path)
   invisible(result)
 }

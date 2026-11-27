@@ -1,5 +1,6 @@
 logit_variables <- list(
   logit_channel = list(
+    label = "Recruitment channel",
     group = "channel",
     source = list(item = "recruitment_source"),
     question = "2021 recruitment channel",
@@ -7,6 +8,7 @@ logit_variables <- list(
     coding = "OP (base), convenience, mail-online"
   ),
   iv_age = list(
+    label = "Age",
     group = "control",
     source = list(item = "b01_yearborn"),
     question = "Year of birth",
@@ -14,6 +16,7 @@ logit_variables <- list(
     coding = "18-34, 35-54 (base), 55+"
   ),
   iv_gender = list(
+    label = "Gender",
     group = "control",
     source = list(item = "b05_gender"),
     question = "Gender",
@@ -21,6 +24,7 @@ logit_variables <- list(
     coding = "Women (base), non-women"
   ),
   iv_education = list(
+    label = "Education",
     group = "control",
     source = list(item = "b07_educational_background"),
     question = "Educational background",
@@ -28,6 +32,7 @@ logit_variables <- list(
     coding = "Below bachelor's, bachelor's (base), graduate"
   ),
   iv_children = list(
+    label = "Children under 18 in household",
     group = "control",
     source = list(item = "d02b_hh_comp_under18"),
     question = "Household members under 18",
@@ -36,6 +41,7 @@ logit_variables <- list(
     notes = "A displayed but unanswered count (-99999) counts as none, as in the ICLV (user, 2026-11-27)."
   ),
   iv_working_or_studying = list(
+    label = "Working or studying",
     group = "control",
     source = list(
       study = "c01_*",
@@ -47,6 +53,7 @@ logit_variables <- list(
     notes = "Only known workers/students can activate commute and remote-work dummies."
   ),
   logit_income = list(
+    label = "Income relative to rent (log)",
     group = "control",
     source = list(
       income = "b08_hh_income",
@@ -61,6 +68,7 @@ logit_variables <- list(
     )
   ),
   iv_neighborhood = list(
+    label = "Neighborhood type",
     group = "control",
     source = list(item = "d03_neighborhood_type"),
     question = "Neighborhood type",
@@ -68,6 +76,7 @@ logit_variables <- list(
     coding = "Urban (base), suburban, town or rural"
   ),
   logit_weekly_vmt = list(
+    label = "Weekly vehicle miles",
     group = "V",
     source = list(
       miles = "e06_weekly_vmt_ml",
@@ -84,6 +93,7 @@ logit_variables <- list(
     )
   ),
   logit_commute_frequency = list(
+    label = "Commute frequency",
     group = "V",
     source = list(item = "c07a_work_location_primary_2021"),
     question = "Frequency at primary work or school location",
@@ -91,6 +101,7 @@ logit_variables <- list(
     coding = "Among workers/students: less than weekly (base), 1-2, 3+, missing"
   ),
   logit_commute_distance = list(
+    label = "Commute distance",
     group = "V",
     source = list(
       miles = "e02_distance_work_school_from_home_ml",
@@ -102,6 +113,7 @@ logit_variables <- list(
     notes = "Distance proxies travel time. Use eligible workers/students for cut points. Confirm unit precedence."
   ),
   logit_monthly_modes = list(
+    label = "Modes used monthly",
     group = "S",
     source = list(
       drive_alone = c(
@@ -137,6 +149,7 @@ logit_variables <- list(
     )
   ),
   logit_transit = list(
+    label = "Leisure bus or rail use",
     group = "S",
     source = list(
       bus = "e05d_leisure_freq_public_bus_2021",
@@ -148,6 +161,7 @@ logit_variables <- list(
     notes = "The higher frequency of bus and rail measures transit use without double-counting trips."
   ),
   logit_ridehailing = list(
+    label = "Ridehailing use",
     group = "S",
     source = list(
       item = "e07b_freq_ridehailing",
@@ -159,6 +173,7 @@ logit_variables <- list(
     notes = "A blank row counts as never used if any row of Q7 is answered; an all-blank Q7 is missing (committee, 2026-11-26)."
   ),
   logit_shared_mobility = list(
+    label = "Bikeshare or shared scooter use",
     group = "S",
     source = list(
       bike = "e07c_freq_nikesharing",
@@ -174,6 +189,7 @@ logit_variables <- list(
     )
   ),
   logit_remote_work = list(
+    label = "Working or studying at home",
     group = "O",
     source = list(item = "c07c_work_location_home_2021"),
     question = "Frequency of working or studying at home",
@@ -181,6 +197,7 @@ logit_variables <- list(
     coding = "Among workers/students: less than weekly (base), 1-2, 3+, missing"
   ),
   logit_shopping = list(
+    label = "Monthly online orders",
     group = "O",
     source = list(
       non_grocery_home = "f01a_freq_online_non_grocery_home_2021",
@@ -195,6 +212,7 @@ logit_variables <- list(
     notes = "Covers grocery and non-grocery delivery and pickup. All blank or any invalid gives missing. Other blanks contribute zero."
   ),
   logit_walking = list(
+    label = "Leisure walking days",
     group = "O",
     source = list(
       item = "e15b_walk_exercise_days_week",
@@ -207,6 +225,7 @@ logit_variables <- list(
     notes = "The Q15 grid is used only for the blank-row check in the inventory; the coding is unchanged (committee, 2026-11-26)."
   ),
   logit_bicycling = list(
+    label = "Leisure bicycling days",
     group = "O",
     source = list(
       item = "e15d_bike_exercise_days_week",
