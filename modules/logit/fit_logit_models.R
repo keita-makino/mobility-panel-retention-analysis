@@ -3,6 +3,10 @@
 # share one sample; 1% or more keeps its "missing" category. A numeric
 # predictor or a factor without a "missing" category always drops its missing
 # cases. Shares use all eligible first-timers, whatever the model or subset.
+# Exception (committee, 2026-11-26): a numeric predictor named here is set to 0
+# when missing and enters with its 0/1 missing dummy, so no case is dropped.
+LOGIT_ZERO_FILL <- c(logit_income = "logit_income_missing")
+
 logit_missing_rule <- function(data, predictors, threshold = 0.01) {
   empty <- data.frame(variable = character(), eligible_n = integer(), n_missing = integer(),
                       percent_missing = numeric(), treatment = character())
@@ -16,6 +20,8 @@ logit_missing_rule <- function(data, predictors, threshold = 0.01) {
     share <- if (length(x)) mean(missing) else NA_real_
     treatment <- if (!any(missing)) {
       "none missing"
+    } else if (variable %in% names(LOGIT_ZERO_FILL)) {
+      "set to 0 with missing dummy"
     } else if (share < threshold) {
       "drop (under threshold)"
     } else if (!numeric_value && "missing" %in% levels(x)) {
@@ -39,6 +45,11 @@ get_logit_estimation_sample <- function(data, model, predictors, keep = rep(TRUE
 
   missing_rule <- logit_missing_rule(data, predictors)
   drop_missing <- missing_rule$variable[missing_rule$treatment == "drop (under threshold)"]
+  zero_fill <- LOGIT_ZERO_FILL[names(LOGIT_ZERO_FILL) %in% predictors]
+  if (any(!zero_fill %in% predictors)) {
+    stop("Add the missing dummy for: ", paste(names(zero_fill)[!zero_fill %in% predictors], collapse = ", "),
+         call. = FALSE)
+  }
   values <- data[columns]
   values[predictors] <- lapply(predictors, function(variable) {
     x <- logit_predictor(values[[variable]], variable)
@@ -46,6 +57,16 @@ get_logit_estimation_sample <- function(data, model, predictors, keep = rep(TRUE
     if (variable %in% drop_missing) x[x %in% "missing"] <- NA
     x
   })
+  for (variable in names(zero_fill)) {
+    dummy <- zero_fill[[variable]]
+    missing <- !is.finite(values[[variable]])
+    stored <- as.vector(as.logical(haven::zap_labels(data[[dummy]])))
+    if (anyNA(stored) || any(stored != missing)) {
+      stop(dummy, " does not match the missing values of ", variable, ". Rebuild the database.", call. = FALSE)
+    }
+    values[[variable]][missing] <- 0
+    values[[dummy]] <- factor(missing, levels = c(FALSE, TRUE))
+  }
   under_threshold <- Reduce(`|`, lapply(values[drop_missing], is.na), rep(FALSE, nrow(values)))
   usable <- stats::complete.cases(values)
   for (x in values) {
@@ -71,8 +92,10 @@ get_logit_estimation_sample <- function(data, model, predictors, keep = rep(TRUE
     stop("Model ", model, " has constant predictors: ", paste(names(single_level)[single_level], collapse = ", "),
          call. = FALSE)
   }
+  # The row masks serve aggregate sample-flow tables only.
   list(data = sample, outcome = outcome, eligible_n = sum(eligible), excluded_missing_n = sum(eligible & !usable),
-       excluded_under_threshold_n = sum(eligible & under_threshold), missing_rule = missing_rule)
+       excluded_under_threshold_n = sum(eligible & under_threshold), missing_rule = missing_rule,
+       eligible_rows = eligible, used_rows = eligible & usable)
 }
 
 fit_logit <- function(sample, terms) {
@@ -177,7 +200,11 @@ logit_likelihood_ratio <- function(full, reduced, comparison) {
   data.frame(comparison, statistic, df, p_value = stats::pchisq(statistic, df, lower.tail = FALSE))
 }
 
-fit_logit_models <- function(data, controls, travel_groups) {
+# B1 waits for the committee (2026-11-26), so the default fits A and B2 only.
+fit_logit_models <- function(data, controls, travel_groups, models = c("A", "B2")) {
+  if (!length(models) || anyDuplicated(models) || any(!models %in% c("A", "B1", "B2"))) {
+    stop("models must be a subset of A, B1 and B2.", call. = FALSE)
+  }
   if (!is.list(travel_groups) || length(travel_groups) != 3L || !setequal(names(travel_groups), c("V", "S", "O")) ||
       any(lengths(travel_groups) == 0L)) {
     stop("Specify the agreed travel variables in groups V, S, and O.", call. = FALSE)
@@ -190,7 +217,7 @@ fit_logit_models <- function(data, controls, travel_groups) {
   if (anyDuplicated(predictors)) stop("Each predictor must occur in exactly one block.", call. = FALSE)
 
   result <- list()
-  for (model in c("A", "B1", "B2")) {
+  for (model in models) {
     sample <- get_logit_estimation_sample(data, model, predictors)
     null <- fit_logit(sample, character())
     fits <- list(
@@ -218,7 +245,9 @@ fit_logit_models <- function(data, controls, travel_groups) {
       tests[[length(tests) + 1L]] <- logit_likelihood_ratio(fits$M2, reduced, group)
     }
     result[[model]] <- list(
-      fit = fit_summary, coefficients = coefficients,
+      fit = fit_summary, missing_rule = sample$missing_rule,
+      eligible_rows = sample$eligible_rows, used_rows = sample$used_rows,
+      coefficients = coefficients,
       marginal_effects_pp = logit_marginal_effects(fits$M2, covariance$M2),
       likelihood_ratio_tests = do.call(rbind, tests)
     )

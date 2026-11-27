@@ -38,7 +38,7 @@ main <- function(overwrite_data = FALSE) {
     "status_2023", "status_2023_issue", "screening_reason_2023", "is_ca_2023", "logit_email_entered_2021",
     "logit_weekly_vmt", "logit_monthly_modes", "logit_commute_frequency",
     "logit_commute_distance", "logit_shopping", "logit_transit", "logit_shared_mobility",
-    "logit_vmt_weekly_adj", "logit_vmt_weekly_flag", "logit_exclusion"
+    "logit_vmt_weekly_adj", "logit_vmt_weekly_flag", "logit_exclusion", "logit_income_missing"
   )
   cache_matches_sample <- all(required_columns %in% names(database)) &&
     identical(

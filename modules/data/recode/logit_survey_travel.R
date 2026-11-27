@@ -81,8 +81,7 @@ logit_transit_band <- function(x) {
 
 logit_survey_monthly_modes <- function(data, modes) {
   items <- unique(unlist(modes, use.names = FALSE))
-  logit_require_columns(data, c("iv_working_or_studying", items))
-  no_work_or_school <- data$iv_working_or_studying %in% 1
+  logit_require_columns(data, items)
 
   monthly_use <- data %>%
     ungroup() %>%
@@ -92,11 +91,16 @@ logit_survey_monthly_modes <- function(data, modes) {
         .x %in% 0:2 ~ FALSE,
         TRUE ~ NA
       ))
-    ) %>%
-    # A blank commute item is a structural skip for known nonworkers/nonstudents.
-    mutate(across(starts_with("e04"), ~ if_else(is.na(.x) & no_work_or_school, FALSE, .x)))
-
-  return(logit_monthly_mode_count(monthly_use, modes))
+    )
+  # Committee (2026-11-26): a blank item means the mode was not used, unless
+  # every commute and leisure item is blank; then the count is missing.
+  all_blank <- rowSums(!is.na(monthly_use)) == 0
+  monthly_use <- monthly_use %>% mutate(across(everything(), ~ coalesce(.x, FALSE)))
+  count <- logit_monthly_mode_count(monthly_use, modes)
+  # This also covers the structural skip: blank commute items of known
+  # nonworkers/nonstudents count as not used, as before.
+  count[all_blank] <- NA
+  return(count)
 }
 
 recode_logit_survey_travel <- function(data, breaks = list(), distance_unit = "miles",

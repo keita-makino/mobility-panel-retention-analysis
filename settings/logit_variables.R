@@ -32,7 +32,8 @@ logit_variables <- list(
     source = list(item = "d02b_hh_comp_under18"),
     question = "Household members under 18",
     scale = "Count",
-    coding = "None (base), any"
+    coding = "None (base), any",
+    notes = "A displayed but unanswered count (-99999) counts as none, as in the ICLV (user, 2026-11-27)."
   ),
   iv_working_or_studying = list(
     group = "control",
@@ -53,8 +54,11 @@ logit_variables <- list(
     ),
     question = "Household income",
     scale = "Income bands and monthly rent",
-    coding = "Log of income-band midpoint divided by annual rent",
-    notes = "Confirm the rent fallback."
+    coding = "Log of income-band midpoint divided by annual rent; missing set to 0 with a 0/1 missing dummy",
+    notes = paste(
+      "The models add logit_income_missing for a missing income band (committee, 2026-11-26).",
+      "A California ZIP without a rent takes the median ZIP rent of the logit population (user, 2026-11-27)."
+    )
   ),
   iv_neighborhood = list(
     group = "control",
@@ -127,9 +131,9 @@ logit_variables <- list(
     scale = "Count of distinct modes",
     coding = "0-1, 2, 3+, missing",
     notes = paste(
-      "Proposed: count the ten named modes once each if used at least monthly in either frequency grid.",
-      "Blank commute items for known nonworkers/nonstudents are structural skips.",
-      "An unresolved mode makes the count missing. The unspecified Other item and recency items are excluded."
+      "Count the ten named modes once each if used at least monthly in either frequency grid.",
+      "A blank item counts as not used unless every commute and leisure item is blank, which gives missing",
+      "(committee, 2026-11-26). The unspecified Other item and recency items are excluded."
     )
   ),
   logit_transit = list(

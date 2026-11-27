@@ -106,8 +106,14 @@ build_database <- function(data) {
   df_common <- df_common %>% select(.database_row, all_of(recoded_columns))
 
   df_logit <- df_logit_panel %>%
-    left_join(df_common, by = ".database_row") %>%
-    recode_logit_income(data$data_rent) %>%
+    left_join(df_common, by = ".database_row")
+  # User decision (2026-11-27): a California ZIP without a rent takes the
+  # median ZIP rent of the logit population, so only a missing income band
+  # sets logit_income_missing.
+  logit_rent_fallback <- logit_median_rent(filter(df_logit, eligible_logit %in% TRUE), data$data_rent)
+  message("Logit rent fallback (median monthly ZIP rent of the logit population): ", logit_rent_fallback)
+  df_logit <- df_logit %>%
+    recode_logit_income(data$data_rent, rent_fallback = logit_rent_fallback) %>%
     recode_logit_survey_travel() %>%
     select(
       .database_row, meta_response_id, passes_2021_screen, is_ca, zip_status_2021,

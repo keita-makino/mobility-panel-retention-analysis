@@ -1,8 +1,12 @@
+# M2 sensitivity fits. S1: return redefined as starting the 2023 survey (A, B2).
+# S2: complete travel information only (A). S3: OP vs pooled non-OP channel
+# (A). S4 (delivered invitations only) was dropped because there are no
+# bounce records (committee, 2026-11-26).
 fit_logit_sensitivities <- function(data, controls, travel_groups) {
   channel <- "logit_channel"
   travel <- unlist(travel_groups, use.names = FALSE)
   predictors <- c(channel, controls, travel)
-  logit_require_columns(data, c(predictors, "logit_first_time", "C", "R", "R_all", "D4", "D5"))
+  logit_require_columns(data, c(predictors, "logit_first_time", "C", "R", "R_all", "D5"))
 
   fit_m2 <- function(input, model, keep = rep(TRUE, nrow(input))) {
     tryCatch({
@@ -39,9 +43,5 @@ fit_logit_sensitivities <- function(data, controls, travel_groups) {
                               levels = c("OP", "Non-OP"))
   s3 <- list(A = fit_m2(pooled, "A"))
 
-  s4 <- list(status = "Unavailable: bounce records are incomplete for consenters.")
-  if (!any(consented & is.na(data$D4))) {
-    s4 <- list(B2 = fit_m2(data, "B2", data$D4 %in% FALSE))
-  }
-  list(S1 = s1, S2 = s2, S3 = s3, S4 = s4)
+  list(S1 = s1, S2 = s2, S3 = s3)
 }
