@@ -129,10 +129,12 @@ apollo_beta <- c(
   l_eng_x_iv_distribution_3 = 0,
   l_eng_x_iv_distribution_4 = 0,
 
-  # Structural equation
+  # Structural equation: terms selected by p < 1e-4 on the eligible_iclv sample
+  # (2026-11-27); iv_distribution is kept in every equation by design
   a_a1_iv_age_1 = 0,
   a_a1_iv_age_3 = 0,
   a_a1_iv_bike_days_2 = 0,
+  a_a1_iv_children_2 = 0,
   a_a1_iv_commute_frequency = 0,
   a_a1_iv_distribution_2 = 0,
   a_a1_iv_distribution_3 = 0,
@@ -148,6 +150,7 @@ apollo_beta <- c(
   a_a1_iv_online_shopping_grocery_3 = 0,
   a_a2_iv_age_1 = 0,
   a_a2_iv_age_3 = 0,
+  a_a2_iv_bike_days_2 = 0,
   a_a2_iv_children_2 = 0,
   a_a2_iv_distribution_2 = 0,
   a_a2_iv_distribution_3 = 0,
@@ -167,8 +170,8 @@ apollo_beta <- c(
   a_a3_iv_online_shopping_grocery_2 = 0,
   a_a3_iv_online_shopping_grocery_3 = 0,
   a_a3_iv_walk_days_2 = 0,
-  a_a4_iv_commute_frequency = 0,
-  a_a4_iv_income = 0,
+  # a_a4_iv_commute_frequency = 0,
+  # a_a4_iv_income = 0,
   a_a4_iv_leisure_bus_1 = 0,
   a_a4_iv_leisure_bus_3 = 0,
   a_a4_iv_neighborhood_2 = 0,
@@ -186,8 +189,11 @@ apollo_beta <- c(
   a_a5_iv_income = 0,
   a_a5_iv_neighborhood_2 = 0,
   a_a5_iv_neighborhood_3 = 0,
+  a_a5_iv_online_shopping_non_grocery_2 = 0,
+  a_a5_iv_online_shopping_non_grocery_3 = 0,
   a_a5_iv_ridehailing_2 = 0,
   a_a5_iv_ridehailing_3 = 0,
+  a_a5_iv_walk_days_2 = 0,
 
   # Measurement equation (attitudes)
   d_att_01_2 = 0,
@@ -202,14 +208,15 @@ apollo_beta <- c(
   d_att_11_1 = 0,
   d_att_12_3 = 0,
   d_att_13_2 = 0,
-  d_att_14_5 = 0,
+  # d_att_14_5 = 0,
   d_att_15_4 = 0,
   d_att_16_5 = 0,
   d_att_17_4 = 1, # Starts with 1 to avoid sign switching (LV4)
   d_att_18_1 = 0,
   d_att_19_2 = 1, # Starts with 1 to avoid sign switching (LV2)
   d_att_20_5 = 0,
-  d_att_21_5 = 0,
+  # d_att_21_5 = 0,
+  d_att_21_1 = 0,
   d_att_22_5 = 0,
   d_att_24_2 = 0,
   d_att_25_2 = 0,
@@ -230,14 +237,15 @@ apollo_beta <- c(
   s_att_11_1 = 1,
   s_att_12_3 = 1,
   s_att_13_2 = 1,
-  s_att_14_5 = 1,
+  # s_att_14_5 = 1,
   s_att_15_4 = 1,
   s_att_16_5 = 1,
   s_att_17_4 = 1,
   s_att_18_1 = 1,
   s_att_19_2 = 1,
   s_att_20_5 = 1,
-  s_att_21_5 = 1,
+  # s_att_21_5 = 1,
+  s_att_21_1 = 1,
   s_att_22_5 = 1,
   s_att_24_2 = 1,
   s_att_25_2 = 1,
@@ -299,6 +307,7 @@ apollo_randCoeff <- function(apollo_beta, apollo_inputs) {
     a_a1_iv_age_1 * (iv_age == 1) +
     a_a1_iv_age_3 * (iv_age == 3) +
     a_a1_iv_bike_days_2 * (iv_bike_days == 2) +
+    a_a1_iv_children_2 * (iv_children == 2) +
     a_a1_iv_commute_frequency * iv_commute_frequency +
     a_a1_iv_distribution_2 * (iv_distribution == 2) +
     a_a1_iv_distribution_3 * (iv_distribution == 3) +
@@ -317,6 +326,7 @@ apollo_randCoeff <- function(apollo_beta, apollo_inputs) {
   randcoeff[["lv_2"]] <- n_2 +
     a_a2_iv_age_1 * (iv_age == 1) +
     a_a2_iv_age_3 * (iv_age == 3) +
+    a_a2_iv_bike_days_2 * (iv_bike_days == 2) +
     a_a2_iv_children_2 * (iv_children == 2) +
     a_a2_iv_distribution_2 * (iv_distribution == 2) +
     a_a2_iv_distribution_3 * (iv_distribution == 3) +
@@ -342,8 +352,8 @@ apollo_randCoeff <- function(apollo_beta, apollo_inputs) {
     0
 
   randcoeff[["lv_4"]] <- n_4 +
-    a_a4_iv_commute_frequency * iv_commute_frequency +
-    a_a4_iv_income * iv_income +
+    # a_a4_iv_commute_frequency * iv_commute_frequency +
+    # a_a4_iv_income * iv_income +
     a_a4_iv_leisure_bus_1 * (iv_leisure_bus == 1) +
     a_a4_iv_leisure_bus_3 * (iv_leisure_bus == 3) +
     a_a4_iv_neighborhood_2 * (iv_neighborhood == 2) +
@@ -364,8 +374,11 @@ apollo_randCoeff <- function(apollo_beta, apollo_inputs) {
     a_a5_iv_income * iv_income +
     a_a5_iv_neighborhood_2 * (iv_neighborhood == 2) +
     a_a5_iv_neighborhood_3 * (iv_neighborhood == 3) +
+    a_a5_iv_online_shopping_non_grocery_2 * (iv_online_shopping_non_grocery == 2) +
+    a_a5_iv_online_shopping_non_grocery_3 * (iv_online_shopping_non_grocery == 3) +
     a_a5_iv_ridehailing_2 * (iv_ridehailing == 2) +
     a_a5_iv_ridehailing_3 * (iv_ridehailing == 3) +
+    a_a5_iv_walk_days_2 * (iv_walk_days == 2) +
     0
 
   randcoeff[["lv_e"]] <- n_e
@@ -387,12 +400,21 @@ apollo_probabilities <- function(
 
   P <- list()
 
+  # Indicator assignment from the PCA on the eligible_iclv sample (2026-11-27)
   attitude_indicators <- list(
-    `1` = c("att_04", "att_06", "att_07", "att_11", "att_18", "att_27", "att_28"),
+    `1` = c("att_04", "att_06", "att_07", "att_11", "att_18", "att_21", "att_27", "att_28"),
     `2` = c("att_01", "att_13", "att_19", "att_24", "att_25", "att_26"),
     `3` = c("att_03", "att_05", "att_08", "att_12", "att_30"),
     `4` = c("att_02", "att_15", "att_17"),
-    `5` = c("att_09", "att_14", "att_16", "att_20", "att_21", "att_22", "att_29")
+    `5` = c(
+      "att_09",
+      # "att_14", # every |loading| < 0.3 in the 2026-11-27 PCA
+      "att_16",
+      "att_20",
+      # "att_21", # moved to LV1
+      "att_22",
+      "att_29"
+    )
   )
   for (component in names(attitude_indicators)) {
     for (indicator in attitude_indicators[[component]]) {
