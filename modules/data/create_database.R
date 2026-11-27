@@ -74,6 +74,15 @@ build_database <- function(data) {
   output_irregular_longitudinal_recode(df_completed)
   df_ca <- df_completed %>% filter(is_ca)
   message("1. after CA filter:  ", nrow(df_ca))
+  # The ICLV also drops the A3d cases (answered 2023 under another ID, so
+  # their 2023 outcome is misread; user decision 2026-11-27). A3c (OP PID)
+  # needs no step here: without a 2021 email they are already Refused.
+  # Applied before sample-dependent recoding such as the rent imputation.
+  a3d_rows <- df_logit_panel$.database_row[
+    df_logit_panel$logit_exclusion %in% c("2023 duplicate", "2023 email match")
+  ]
+  df_ca <- df_ca %>% filter(!.database_row %in% a3d_rows)
+  message("1b. after A3d exclusion: ", nrow(df_ca))
   save_stage(df_ca, "01_after_ca_filter")
 
   # Determine the analytical sample before sample-dependent recoding.
