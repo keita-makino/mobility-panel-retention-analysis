@@ -16,7 +16,8 @@ filenames %>%
             file.path(base_path, "index.R")
           ) &&
           basename(.x) != "iclv.R" &&
-          basename(.x) != "mnl.R"
+          basename(.x) != "mnl.R" &&
+          basename(.x) != "logit.R"
       ) {
         source(.x)
       }
