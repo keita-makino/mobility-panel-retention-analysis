@@ -1,3 +1,6 @@
+# Builds dist/data/database.sav with one row per 2021 record: the logit
+# columns for every record and the ICLV columns where eligible_iclv is TRUE.
+# Messages, warnings and printed tables go to a log in dist/logs.
 create_database <- function(data = DATA) {
   started <- format(Sys.time(), "%Y-%m-%d_%H-%M-%S")
   log_dir <- file.path("dist", "logs")
@@ -19,17 +22,8 @@ create_database <- function(data = DATA) {
     error = function(e) writeLines(paste("Error:", conditionMessage(e)), log_file)
   )
   message("Database created.")
-  database
-}
 
-logit_sample_eligibility <- function(passes_2021_screen, logit_first_time, is_ca,
-                                     logit_exclusion = NA_character_) {
-  # The committee's population is California first-timers minus the A3c/A3d
-  # exclusions in flag_logit_exclusions(). Without `logit_exclusion` this
-  # gives the population before those exclusions.
-  # A saved database stores a missing exclusion as a blank string.
-  excluded <- !is.na(logit_exclusion) & nzchar(as.character(logit_exclusion))
-  passes_2021_screen & logit_first_time & is_ca & !excluded
+  return(database)
 }
 
 build_database <- function(data) {
@@ -42,36 +36,27 @@ build_database <- function(data) {
     message("Saved stage data: ", path)
   }
 
+  # All 2021 records, with the ZIP lookup. .database_row keeps their order.
   df_2021 <- data$data_2021 %>% mutate(.database_row = row_number())
   df_with_zip <- get_ca_data(df_2021, data$data_zip, keep_all = TRUE)
   if (!identical(df_with_zip$.database_row, df_2021$.database_row)) {
     stop("ZIP lookup changed the number or order of 2021 rows.", call. = FALSE)
   }
 
-  df_logit_panel <- df_with_zip %>%
-    left_join(
-      data$data_logit_email,
-      by = c("meta_response_id" = "ResponseId"),
-      na_matches = "never",
-      relationship = "many-to-one"
-    ) %>%
-    join_status_2023(data$data_2023, data$data_2023_all) %>%
-    recode_logit_disposition() %>%
-    flag_logit_exclusions(data$data_2023, data$data_2023_all, data$data_logit_email_text) %>%
-    mutate(
-      eligible_logit = logit_sample_eligibility(passes_2021_screen, logit_first_time, is_ca, logit_exclusion)
-    ) %>%
-    assign_status_2023()
+  # Logit population, before the logit recodes
+  df_logit_panel <- create_logit_panel(df_with_zip, data)
 
-  # Compute the existing ICLV columns using the original sample at each stage.
+  # ICLV sample: compute the existing ICLV columns using the original sample
+  # at each stage.
   df_completed <- df_with_zip %>% filter(passes_2021_screen) %>% select(-passes_2021_screen)
   output_irregular_longitudinal_recode(df_completed)
   df_ca <- df_completed %>% filter(is_ca)
   message("1. after CA filter:  ", nrow(df_ca))
-  # The ICLV also drops the A3d cases (answered 2023 under another ID, so
-  # their 2023 outcome is misread; user decision 2026-11-27). A3c (OP PID)
-  # needs no step here: without a 2021 email they are already Refused.
-  # Applied before sample-dependent recoding such as the rent imputation.
+
+  # The ICLV also drops the A3d cases: they answered 2023 under another ID,
+  # so their 2023 outcome is misread (user decision). A3c (OP PID) needs no
+  # step here: without a 2021 email they are already Refused. Applied before
+  # sample-dependent recoding such as the rent imputation.
   a3d_rows <- df_logit_panel$.database_row[
     df_logit_panel$logit_exclusion %in% c("2023 duplicate", "2023 email match")
   ]
@@ -91,32 +76,24 @@ build_database <- function(data) {
   message("3. after 2023 join:  ", nrow(df_panel))
   save_stage(df_panel, "03_after_2023_join")
 
-  # Recode shared controls once, with missing-value diagnostics on the original ICLV rows.
+  # Recode the shared controls once on all 2021 records, so the logit and
+  # the ICLV get the same values. The missing-value diagnostics use the ICLV
+  # rows, as before.
   df_common <- recode_shared_controls(
-    df_with_zip, diagnostic_rows = match(df_panel$.database_row, df_with_zip$.database_row)
+    df_with_zip,
+    diagnostic_rows = match(df_panel$.database_row, df_with_zip$.database_row)
   )
   recoded_columns <- setdiff(names(df_common), names(df_with_zip))
   source_columns <- setdiff(names(df_with_zip), names(df_common))
   df_common <- df_common %>% select(.database_row, all_of(recoded_columns))
 
+  # Logit recodes
   df_logit <- df_logit_panel %>%
     left_join(df_common, by = ".database_row") %>%
     recode_logit_data(data$data_rent) %>%
-    select(
-      .database_row, meta_response_id, passes_2021_screen, is_ca, zip_status_2021,
-      all_of(recoded_columns), eligible_logit,
-      logit_email_entered_2021, logit_channel, logit_first_time, logit_exclusion,
-      logit_income, logit_income_missing, logit_vmt_weekly_adj, logit_vmt_weekly_flag,
-      logit_commute_frequency, logit_remote_work, logit_ridehailing, logit_walking,
-      logit_bicycling, logit_weekly_vmt, logit_commute_distance, logit_monthly_modes,
-      logit_transit, logit_shared_mobility, logit_shopping,
-      status_2023, status_2023_issue, email_lookup_matched, retained_2023, is_ca_2023, raw_matched_2023,
-      raw_reached_2023, gc_pass_2023, ineligible_2023, screened_out_2023, screening_reason_2023,
-      attempt_conflict_2023,
-      matched_2023, started_2023, reached_2023, passed_screens_2023, returned_2023,
-      D1, D2, C, D3, D3_mismatch, D3_response_exception, D4, D5, R, R_all
-    )
+    select_logit_columns(recoded_columns)
 
+  # Recode variables
   df_recoded <- df_panel %>%
     select(-all_of(source_columns)) %>%
     left_join(df_common, by = ".database_row") %>%
@@ -140,24 +117,34 @@ build_database <- function(data) {
     print(round(prop.table(table(!keep, df_selected[[v]]), 1), 4))
   }
 
+  # Flag rows with missing model variables
   df_iclv <- filter_data(df_selected, keep_all = TRUE)
   df_filtered <- df_iclv %>% filter(eligible_iclv) %>% select(-eligible_iclv)
   save_stage(df_filtered, "07_after_missing_filter")
 
   export_retention_counts(df_filtered, "retention_counts_final")
 
+  # One row per 2021 record: logit columns, then the ICLV columns.
   database <- df_logit %>%
-    left_join(df_iclv %>% select(-meta_response_id, -any_of(recoded_columns)), by = ".database_row") %>%
+    left_join(
+      df_iclv %>% select(-meta_response_id, -any_of(recoded_columns)),
+      by = ".database_row"
+    ) %>%
     mutate(eligible_iclv = coalesce(eligible_iclv, FALSE))
   if (!identical(database$.database_row, df_2021$.database_row)) {
     stop("Database generation changed the number or order of 2021 rows.", call. = FALSE)
   }
   database <- database %>% select(-.database_row)
+
   # SPSS stores missing strings as blanks. Mark blanks as missing so the
   # unresolved classifications survive a read_sav() round trip.
   database %>%
-    mutate(across(c(status_2023, status_2023_issue, screening_reason_2023, logit_exclusion),
-                  ~ haven::labelled_spss(.x, na_values = ""))) %>%
+    mutate(
+      across(
+        c(status_2023, status_2023_issue, screening_reason_2023, logit_exclusion),
+        ~ haven::labelled_spss(.x, na_values = "")
+      )
+    ) %>%
     write_sav("dist/data/database.sav")
 
   return(database)

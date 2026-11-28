@@ -30,8 +30,8 @@ flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
     transmute(
       reference = trim_id(ExternalReference),
       kept = as.character(ResponseId) %in% as.character(retained$ResponseId),
-      invitation = logit_normalize_email(RecipientEmail),
-      typed = logit_normalize_email(EN1_4)
+      invitation = normalize_email(RecipientEmail),
+      typed = normalize_email(EN1_4)
     )
 
   # Invitation addresses holding both a kept and a dropped complete: the kept
@@ -70,7 +70,7 @@ flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
     distinct(ResponseId) %>%
     pull(ResponseId)
 
-  base <- logit_sample_eligibility(panel$passes_2021_screen, panel$logit_first_time, panel$is_ca) %in% TRUE
+  base <- get_logit_eligibility(panel$passes_2021_screen, panel$logit_first_time, panel$is_ca) %in% TRUE
   op <- as.character(convert_labelled_to_factor(panel$logit_channel)) %in% "OP"
   pid_filled <- !is.na(trim_id(panel$PID))
   retained_2023 <- panel$retained_2023 %in% TRUE

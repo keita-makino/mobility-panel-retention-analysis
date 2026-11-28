@@ -43,7 +43,7 @@ main <- function(overwrite_data = FALSE) {
   cache_matches_sample <- all(required_columns %in% names(database)) &&
     identical(
       as.logical(database$eligible_logit),
-      with(database, logit_sample_eligibility(passes_2021_screen, logit_first_time, is_ca, logit_exclusion))
+      with(database, get_logit_eligibility(passes_2021_screen, logit_first_time, is_ca, logit_exclusion))
     )
   if (!cache_matches_sample) {
     database <- create_database(load_data())
