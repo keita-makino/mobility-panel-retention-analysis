@@ -17,7 +17,8 @@ filenames %>%
           ) &&
           basename(.x) != "iclv.R" &&
           basename(.x) != "mnl.R" &&
-          basename(.x) != "logit.R"
+          basename(.x) != "logit.R" &&
+          basename(.x) != "status_table.R"
       ) {
         source(.x)
       }

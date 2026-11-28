@@ -1,5 +1,32 @@
-# Writes the counts and notes of create_status_table_2023() into the
-# committee's template.
+# Writes the counts and notes of create_status_table_2023() into a copy of
+# the committee's template with two rows labelled A3c and A3d (column A)
+# below A3b. It also writes the text the template lacks for those rows, the
+# Total formula of every row it fills and the K1-K4 formulas, all found by
+# row label, so they are right wherever the rows sit.
+
+# Column B (status) of the added rows and column C (arithmetic) of A4.
+get_status_table_added_text <- function() {
+  list(
+    status = c(
+      A3c = "\u2212 OP respondent with a panel PID (not shown the recontact email question)",
+      A3d = "\u2212 answered 2023 under another ID (2023 duplicate or email match)"
+    ),
+    arithmetic = c(
+      A4 = "A1 \u2212 A2 \u2212 A3a \u2212 A3b \u2212 A3c \u2212 A3d"
+    )
+  )
+}
+
+# Row identities K1-K4: the first row minus the others (as in
+# create_status_table_2023()).
+get_status_table_identities <- function() {
+  list(
+    K1 = c("A1", "A2", "A3a", "A3b", "A3c", "A3d", "A4"),
+    K2 = c("A4", "B1", "B2", "B3"),
+    K3 = c("B3", "C1", "C2"),
+    K4 = c("C2", "C3", "C4a", "C4b", "C4c", "C5", "C6", "C7")
+  )
+}
 
 # One-line answers for the template's definition rows. NA leaves the cell blank.
 get_status_table_definitions <- function() {
@@ -78,6 +105,38 @@ write_status_table_2023 <- function(
   }
   for (q in names(definitions)[!is.na(definitions)]) {
     openxlsx::writeData(wb, sheet, definitions[[q]], startCol = 4, startRow = label_row(q))
+  }
+
+  # Text for the added rows, the Total of every filled row and the checks.
+  added <- get_status_table_added_text()
+  for (label in names(added$status)) {
+    openxlsx::writeData(wb, sheet, added$status[[label]], startCol = 2, startRow = label_row(label))
+  }
+  for (label in names(added$arithmetic)) {
+    openxlsx::writeData(wb, sheet, added$arithmetic[[label]], startCol = 3, startRow = label_row(label))
+  }
+  for (label in result$table$row) {
+    r <- label_row(label)
+    openxlsx::writeFormula(
+      wb, sheet,
+      x = sprintf("IFERROR(D%1$d+E%1$d+F%1$d,\"?\")", r), startCol = 7, startRow = r
+    )
+  }
+  identities <- get_status_table_identities()
+  for (check in names(identities)) {
+    r <- label_row(check)
+    rows <- vapply(identities[[check]], label_row, integer(1))
+    openxlsx::writeData(
+      wb, sheet, paste(identities[[check]], collapse = " \u2212 "),
+      startCol = 2, startRow = r
+    )
+    for (col in LETTERS[4:7]) {
+      openxlsx::writeFormula(
+        wb, sheet,
+        x = sprintf("IFERROR(%s,\"?\")", paste0(col, rows, collapse = "-")),
+        startCol = match(col, LETTERS), startRow = r
+      )
+    }
   }
 
   dir.create(dirname(output_path), recursive = TRUE, showWarnings = FALSE)

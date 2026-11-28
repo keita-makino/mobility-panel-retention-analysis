@@ -1,9 +1,10 @@
-# Status table for the committee's 2026-11-25 template: rows A1-C7a by 2021
-# channel, the K1-K4 identities and a note per row. The population is
-# first-time respondents who lived in California in 2021 and passed the 2021
-# screen, minus the A3c/A3d exclusions (`logit_exclusion`). A3c and A3d are
-# not in the 2026-11-25 template; add those two rows (and to K1) before
-# writing it.
+# Status table for the committee's 2026-11-25 template (Table 1 of the
+# Sunday deliverable): rows A1-C7a by 2021 channel, the K1-K4 identities and
+# a note per row. The population is first-time respondents who lived in
+# California in 2021 and passed the 2021 screen, minus the A3c/A3d exclusions
+# (`logit_exclusion`). A3c and A3d are not in the 2026-11-25 template; the
+# copy that write_status_table_2023() fills needs two rows labelled A3c and
+# A3d below A3b (modules/logit/status_table.R).
 #
 # Usage:
 #   result <- create_status_table_2023(database)
@@ -38,6 +39,9 @@ create_status_table_2023 <- function(
     first_time = as_flag(database$logit_first_time) %in% TRUE,
     zip_status = as_text(database$zip_status_2021),
     passes = as_flag(database$passes_2021_screen) %in% TRUE,
+    gc5 = as_flag(database$logit_gc5_2021) %in% TRUE,
+    eligible = as_flag(database$eligible_logit) %in% TRUE,
+    eligible_s5 = as_flag(database$eligible_logit_s5) %in% TRUE,
     exclusion = as_text(database$logit_exclusion),
     D1 = as_flag(database$D1),
     D2 = as_flag(database$D2),
@@ -71,6 +75,12 @@ create_status_table_2023 <- function(
     )
   }
   population <- ca_screened & is.na(d$exclusion)
+  # The finished OP records with gc = 5 fail the 2021 screen (A3a); those in
+  # the S5 population but not in the main one would otherwise be in it.
+  if (any(d$gc5 & d$passes)) {
+    stop("A gc = 5 record passes the 2021 screen. Rebuild the database.", call. = FALSE)
+  }
+  gc5_population <- d$gc5 & d$eligible_s5 & !d$eligible
   consented <- population & d$C %in% TRUE
   known_2023 <- c("ND", "NR", "BO", "SO", "IE", "RT")
   if (any(consented & !is.na(d$status) & !d$status %in% known_2023)) {
@@ -167,10 +177,18 @@ create_status_table_2023 <- function(
       value("A1")[["Total"]] - value("A3a")[["Total"]]
     ),
     A2 = "Passed the 2021 screen; 2021 home ZIP is a valid US ZIP outside California.",
-    A3a = paste(
-      "2021 screen: response not finished (the email and recontact items are at the end of the survey),",
-      "or an OP record whose gc is not 1 (blank: stopped by a quota part-way; 5: set after completion,",
-      "probably a panel rejection). Applied first, so it covers every location."
+    # The gc = 5 sentence after the counts is the committee's wording.
+    A3a = sprintf(
+      paste(
+        "2021 screen: response not finished (the email and recontact items are at the end of the survey),",
+        "or an OP record whose gc is not 1 (blank: stopped by a quota part-way; 5: see below).",
+        "Applied first, so it covers every location. gc = 5: %d finished OP records at any location,",
+        "%d of whom would otherwise be in the population (A4).",
+        "%d OP responses that Qualtrics recoded as gc = 5 after fielding. No document defines the code,",
+        "but the evidence (emails and IP addresses shared with other 2021 responses) indicates that",
+        "most are repeat responses."
+      ),
+      n_of(d$gc5), n_of(gc5_population), n_of(gc5_population)
     ),
     A3b = "Passed the 2021 screen; 2021 home ZIP missing, malformed or not a US ZIP (residence unknown).",
     A3c = paste(
