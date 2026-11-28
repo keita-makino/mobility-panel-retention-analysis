@@ -49,8 +49,8 @@ logit_inventory <- function(
   }
 
   logit_require_columns(data, c("logit_first_time", "logit_channel", "C", "D1", "R_all"))
-  first_time <- logit_eligible_rows(data)
-  channel <- logit_factor(data$logit_channel)
+  first_time <- data$eligible_logit %in% TRUE
+  channel <- convert_labelled_to_factor(data$logit_channel)
   travel <- catalogue$variable[catalogue$group %in% c("V", "S", "O")]
   counts <- cross_tabs <- list()
   for (i in seq_len(nrow(catalogue))) {
@@ -61,7 +61,7 @@ logit_inventory <- function(
       cut_points <- attr(data[[variable]], "label", exact = TRUE)
       if (!is.null(cut_points)) catalogue$notes[i] <- paste(catalogue$notes[i], cut_points)
     }
-    if (variable == "logit_shared_mobility" && "ever" %in% levels(logit_factor(data[[variable]]))) {
+    if (variable == "logit_shared_mobility" && "ever" %in% levels(convert_labelled_to_factor(data[[variable]]))) {
       catalogue$coding[i] <- "Never, ever, missing"
     }
 
@@ -72,9 +72,9 @@ logit_inventory <- function(
     if (variable %in% c("D4", "D5", "R")) {
       eligible <- eligible & data$C %in% TRUE
     }
-    x <- logit_predictor(data[[variable]][eligible], variable)
+    x <- get_logit_predictor(data[[variable]][eligible], variable)
     if (variable %in% CONFIG$LOGIT_SPECS$worker_only) {
-      status <- logit_predictor(data$iv_working_or_studying[eligible], "iv_working_or_studying")
+      status <- get_logit_predictor(data$iv_working_or_studying[eligible], "iv_working_or_studying")
       x <- as.character(x)
       x[status == "Neither working nor studying"] <- "not_working_or_studying"
       x[status == "missing"] <- "work_status_unknown"
@@ -137,14 +137,14 @@ logit_inventory <- function(
     result$status_2023_tables <- logit_status_2023_tables(data)
   }
   if ("logit_monthly_modes" %in% names(data)) {
-    monthly_modes <- logit_factor(data$logit_monthly_modes[first_time])
+    monthly_modes <- convert_labelled_to_factor(data$logit_monthly_modes[first_time])
     mode_variables <- intersect(
       c("logit_transit", "logit_ridehailing", "logit_shared_mobility", "logit_walking", "logit_bicycling"),
       names(data)
     )
     mode_use <- data[first_time, mode_variables, drop = FALSE]
     result$monthly_modes_by_use <- lapply(mode_use, function(use) {
-      table(monthly_modes = monthly_modes, use = logit_factor(use), useNA = "ifany")
+      table(monthly_modes = monthly_modes, use = convert_labelled_to_factor(use), useNA = "ifany")
     })
   }
   if (!is.null(excel_path)) {
@@ -153,20 +153,20 @@ logit_inventory <- function(
   return(result)
 }
 
-# Apply the committee's 1% rule (`logit_missing_rule()`) to the channel,
+# Apply the committee's 1% rule (`get_logit_missing_rule()`) to the channel,
 # control and travel variables in the catalogue, and count the eligible
 # first-timers it drops, by channel and consent status.
 logit_missing_exclusions <- function(data, catalogue = logit_variable_catalogue()) {
   predictors <- intersect(catalogue$variable[catalogue$group %in% c("channel", "control", "V", "S", "O")], names(data))
   if (!length(predictors)) return(NULL)
-  rule <- logit_missing_rule(data, predictors)
+  rule <- get_logit_missing_rule(data, predictors)
   rule$group <- catalogue$group[match(rule$variable, catalogue$variable)]
   rule <- rule[c("variable", "group", "eligible_n", "n_missing", "percent_missing", "treatment")]
 
-  eligible <- logit_eligible_rows(data)
+  eligible <- data$eligible_logit %in% TRUE
   missing_in <- function(variables) {
     flags <- lapply(variables, function(variable) {
-      x <- logit_predictor(data[[variable]][eligible], variable)
+      x <- get_logit_predictor(data[[variable]][eligible], variable)
       if (is.numeric(x) && !is.factor(x)) !is.finite(x) else is.na(x) | x %in% "missing"
     })
     Reduce(`|`, flags, rep(FALSE, sum(eligible)))
@@ -176,7 +176,7 @@ logit_missing_exclusions <- function(data, catalogue = logit_variable_catalogue(
   consent <- dplyr::case_when(data$C[eligible] %in% TRUE ~ "Consented", data$C[eligible] %in% FALSE ~ "Not consented",
                               TRUE ~ "Consent unknown")
   groups <- list(All = rep("All", sum(eligible)),
-                 Channel = as.character(logit_factor(data$logit_channel[eligible])), Consent = consent)
+                 Channel = as.character(convert_labelled_to_factor(data$logit_channel[eligible])), Consent = consent)
   exclusions <- do.call(rbind, lapply(names(groups), function(name) {
     g <- groups[[name]]
     do.call(rbind, lapply(unique(g), function(level) {
@@ -217,8 +217,8 @@ logit_work_item_display <- function(data, source_data, eligible, sources = logit
 
   d <- source_data[eligible, , drop = FALSE]
   number <- function(x) suppressWarnings(as.numeric(haven::zap_labels(x)))
-  is_missing_category <- function(variable) as.character(logit_factor(data[[variable]][eligible])) %in% "missing"
-  status <- as.character(logit_predictor(data$iv_working_or_studying[eligible], "iv_working_or_studying"))
+  is_missing_category <- function(variable) as.character(convert_labelled_to_factor(data[[variable]][eligible])) %in% "missing"
+  status <- as.character(get_logit_predictor(data$iv_working_or_studying[eligible], "iv_working_or_studying"))
   status[status == "missing"] <- "Unknown"
   checked <- function(columns) Reduce(`|`, lapply(d[columns], function(x) number(x) %in% 1))
   c2 <- dplyr::case_when(
@@ -227,7 +227,7 @@ logit_work_item_display <- function(data, source_data, eligible, sources = logit
     checked(c02[7:10]) ~ "Not working only (homemaker, retired, unemployed, looking for work)",
     TRUE ~ "Nothing checked"
   )
-  channel <- logit_factor(data$logit_channel[eligible])
+  channel <- convert_labelled_to_factor(data$logit_channel[eligible])
   groups <- list(
     All = list(values = rep("All", nrow(d)), levels = "All"),
     "Working/studying" = list(values = status,
@@ -310,14 +310,14 @@ logit_survey_travel_inventory <- function(data, sources = logit_variable_sources
   has_items <- function(items) length(items) > 0 && all(unlist(items, use.names = FALSE) %in% names(data))
   transit <- sources$logit_transit
   if (has_items(transit)) {
-    result$bus_by_rail <- table(bus = logit_factor(data[[transit$bus]]),
-                                rail = logit_factor(data[[transit$rail]]), useNA = "ifany")
+    result$bus_by_rail <- table(bus = convert_labelled_to_factor(data[[transit$bus]]),
+                                rail = convert_labelled_to_factor(data[[transit$rail]]), useNA = "ifany")
   }
   commute <- sources$logit_commute_frequency$item
   remote <- sources$logit_remote_work$item
   if (has_items(commute) && has_items(remote)) {
-    result$commute_by_remote <- table(commute = logit_factor(data[[commute]]),
-                                      remote = logit_factor(data[[remote]]), useNA = "ifany")
+    result$commute_by_remote <- table(commute = convert_labelled_to_factor(data[[commute]]),
+                                      remote = convert_labelled_to_factor(data[[remote]]), useNA = "ifany")
   }
   shared <- sources$logit_shared_mobility
   if (has_items(shared)) {
@@ -389,8 +389,8 @@ logit_disposition_counts <- function(data) {
     "logit_first_time", "logit_channel", "D1", "D2", "C", "D3", "D3_mismatch",
     "D3_response_exception", "D4", "D5", "R"
   ))
-  eligible <- logit_eligible_rows(data)
-  by_channel <- split(which(eligible), logit_factor(data$logit_channel[eligible]))
+  eligible <- data$eligible_logit %in% TRUE
+  by_channel <- split(which(eligible), convert_labelled_to_factor(data$logit_channel[eligible]))
   summarize <- function(rows) {
     d <- data[rows, ]
     consented <- d$C %in% TRUE
@@ -413,8 +413,8 @@ logit_disposition_counts <- function(data) {
 
 logit_status_2023_tables <- function(data) {
   logit_require_columns(data, c("status_2023", "logit_channel"))
-  df_status <- data[logit_eligible_rows(data), , drop = FALSE]
-  channel <- logit_factor(df_status$logit_channel)
+  df_status <- data[data$eligible_logit %in% TRUE, , drop = FALSE]
+  channel <- convert_labelled_to_factor(df_status$logit_channel)
   status <- as.character(df_status$status_2023)
   status[is.na(status) | status == ""] <- "Unclassified"
   status_levels <- c("NE", "OO", "ND", "NR", "BO", "SO", "IE", "RT", "Unclassified")

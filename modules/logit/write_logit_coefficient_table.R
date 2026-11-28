@@ -12,20 +12,20 @@ LOGIT_TABLE_MODEL_TITLES <- c(
 )
 LOGIT_TABLE_MODEL_FILLS <- c(A = "#DDEBF7", B1 = "#E2EFDA", B2 = "#FCE4D6")
 
-logit_stars <- function(p) {
+get_stars <- function(p) {
   dplyr::case_when(p < 0.01 ~ "***", p < 0.05 ~ "**", p < 0.1 ~ "*", TRUE ~ "")
 }
 
 # "-0.481 ***", " 0.214 ** ": the sign and the stars take fixed widths, so the
 # decimal points line up in a right-aligned monospace column.
-logit_star_text <- function(estimate, p, digits = 3) {
-  out <- sprintf(paste0("% .", digits, "f %-3s"), estimate, logit_stars(p))
+format_star_text <- function(estimate, p, digits = 3) {
+  out <- sprintf(paste0("% .", digits, "f %-3s"), estimate, get_stars(p))
   out[is.na(estimate)] <- NA_character_
   out
 }
 
 # "1_to_2_days" -> "1-2 days", "3_plus" -> "3+", "less_than_weekly" -> "Less than weekly".
-logit_level_label <- function(x) {
+format_level_label <- function(x) {
   x <- gsub("_to_", "-", x, fixed = TRUE)
   x <- gsub("_plus", "+", x, fixed = TRUE)
   x <- gsub("_", " ", x, fixed = TRUE)
@@ -34,7 +34,7 @@ logit_level_label <- function(x) {
 
 # Variable, level and base of each coefficient, read from the M2 marginal
 # effect labels ("variable: level vs base"; a numeric predictor is its name).
-logit_coefficient_terms <- function(fit) {
+get_coefficient_terms <- function(fit) {
   ame <- fit$marginal_effects_pp$term
   is_factor <- grepl(": ", ame, fixed = TRUE)
   variable <- ifelse(is_factor, sub(":.*$", "", ame), ame)
@@ -43,9 +43,9 @@ logit_coefficient_terms <- function(fit) {
   data.frame(term = ifelse(is_factor, paste0(variable, level), variable), variable, level, base)
 }
 
-logit_coefficient_table_rows <- function(result) {
+get_coefficient_table_rows <- function(result) {
   fits <- result$models
-  terms <- unique(do.call(rbind, lapply(fits, logit_coefficient_terms)))
+  terms <- unique(do.call(rbind, lapply(fits, get_coefficient_terms)))
   if (anyDuplicated(terms$term)) {
     stop("A coefficient name stands for different variables or levels.", call. = FALSE)
   }
@@ -74,10 +74,10 @@ logit_coefficient_table_rows <- function(result) {
   terms$variable_label <- ifelse(
     first,
     ifelse(is.na(terms$base) | dummy, vapply(terms$variable, label_of, character(1)),
-           paste0(vapply(terms$variable, label_of, character(1)), " (base: ", logit_level_label(terms$base), ")")),
+           paste0(vapply(terms$variable, label_of, character(1)), " (base: ", format_level_label(terms$base), ")")),
     ""
   )
-  terms$level_label <- ifelse(is.na(terms$level) | dummy, "", logit_level_label(terms$level))
+  terms$level_label <- ifelse(is.na(terms$level) | dummy, "", format_level_label(terms$level))
   block <- sub(" \\(M[0-9]\\)$", "", spec$block[match(terms$variable, spec$variable)])
   terms$block <- paste0(toupper(substring(block, 1, 1)), substring(block, 2))
   rbind(
@@ -91,7 +91,7 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   fits <- result$models
   models <- names(fits)
   specs <- c("M0", "M1", "M2")
-  rows <- logit_coefficient_table_rows(result)
+  rows <- get_coefficient_table_rows(result)
 
   # Columns: variable, level, then M0-M2 per model with an empty column between models.
   model_cols <- lapply(seq_along(models), function(i) 2L + (i - 1L) * 4L + seq_along(specs))
@@ -123,7 +123,7 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
         if (!is.na(k)) {
           cells[[length(cells) + 1L]] <- list(
             row = r, col = model_cols[[model]][j],
-            value = logit_star_text(coefficients$estimate[k], coefficients$p_value[k])
+            value = format_star_text(coefficients$estimate[k], coefficients$p_value[k])
           )
         }
       }
@@ -162,7 +162,7 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
       if (is.na(k)) next
       cells[[length(cells) + 1L]] <- list(
         row = r, col = model_cols[[model]][3],
-        value = sprintf("%.2f (%d) %-3s", tests$statistic[k], as.integer(tests$df[k]), logit_stars(tests$p_value[k]))
+        value = sprintf("%.2f (%d) %-3s", tests$statistic[k], as.integer(tests$df[k]), get_stars(tests$p_value[k]))
       )
     }
   }

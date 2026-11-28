@@ -19,7 +19,7 @@ logit_model_predictors <- function(specs = CONFIG$LOGIT_SPECS) {
 # Eligible respondents, those dropped for missing values, and the estimation
 # sample with its events: in total, by channel and (Model A) by consent.
 logit_sample_flow <- function(data, fits) {
-  channel <- as.character(logit_factor(data$logit_channel))
+  channel <- as.character(convert_labelled_to_factor(data$logit_channel))
   consent <- as.vector(as.logical(haven::zap_labels(data$C)))
   outcomes <- CONFIG$LOGIT_SPECS$outcomes
   rows <- lapply(names(fits), function(model) {

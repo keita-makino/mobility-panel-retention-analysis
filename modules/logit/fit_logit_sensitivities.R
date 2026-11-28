@@ -11,16 +11,16 @@ fit_logit_sensitivities <- function(data, controls, travel_groups) {
     tryCatch({
       sample <- get_logit_estimation_sample(input, model, predictors, keep)
       fit <- fit_logit(sample, predictors)
-      covariance <- logit_robust_covariance(fit)
+      covariance <- compute_robust_covariance(fit)
       list(
         n = nrow(sample$data), events = sum(sample$data[[sample$outcome]]),
         log_likelihood = as.numeric(stats::logLik(fit)),
-        marginal_effects_pp = logit_marginal_effects(fit, covariance)
+        marginal_effects_pp = compute_marginal_effects(fit, covariance)
       )
     }, error = function(error) list(status = conditionMessage(error)))
   }
 
-  consented <- logit_eligible_rows(data) & data$C %in% TRUE
+  consented <- data$eligible_logit %in% TRUE & data$C %in% TRUE
   needs_start <- consented & data$R %in% FALSE
   starts <- needs_start & data$D5 %in% TRUE
   s1 <- list(status = "Unavailable: some nonreturning consenters have unknown start status.")
@@ -32,13 +32,13 @@ fit_logit_sensitivities <- function(data, controls, travel_groups) {
   }
 
   complete_travel <- Reduce(`&`, lapply(data[travel], function(x) {
-    x <- logit_factor(x)
+    x <- convert_labelled_to_factor(x)
     !is.na(x) & !x %in% "missing"
   }))
   s2 <- list(A = fit_m2(data, "A", complete_travel))
 
   pooled <- data
-  pooled[[channel]] <- factor(ifelse(logit_factor(data[[channel]]) == "OP", "OP", "Non-OP"),
+  pooled[[channel]] <- factor(ifelse(convert_labelled_to_factor(data[[channel]]) == "OP", "OP", "Non-OP"),
                               levels = c("OP", "Non-OP"))
   s3 <- list(A = fit_m2(pooled, "A"))
 

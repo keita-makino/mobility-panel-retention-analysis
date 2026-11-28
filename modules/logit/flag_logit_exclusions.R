@@ -71,7 +71,7 @@ flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
     pull(ResponseId)
 
   base <- logit_sample_eligibility(panel$passes_2021_screen, panel$logit_first_time, panel$is_ca) %in% TRUE
-  op <- as.character(logit_factor(panel$logit_channel)) %in% "OP"
+  op <- as.character(convert_labelled_to_factor(panel$logit_channel)) %in% "OP"
   pid_filled <- !is.na(trim_id(panel$PID))
   retained_2023 <- panel$retained_2023 %in% TRUE
   dropped_duplicate <- !retained_2023 & panel$raw_reached_2023 %in% TRUE & panel$gc_pass_2023 %in% TRUE
