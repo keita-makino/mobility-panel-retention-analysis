@@ -3,7 +3,7 @@
 # specification. Conditional formatting colours the font (grey without a star,
 # green or orange for a significant positive or negative value), so the colour
 # follows a value that is edited by hand. Built from
-# the result object of run_logit_models() only; no data are read.
+# the logit result object (modules/logit/logit.R) only; no data are read.
 
 LOGIT_TABLE_MODEL_TITLES <- c(
   A = "Model A: returned (all first-timers)",
@@ -52,12 +52,20 @@ get_coefficient_table_rows <- function(result) {
   used <- unique(unlist(lapply(fits, function(fit) lapply(fit$coefficients, `[[`, "term"))))
   unlabelled <- setdiff(used, c("(Intercept)", terms$term))
   if (length(unlabelled)) {
-    stop("Coefficients without a variable and level: ", paste(unlabelled, collapse = ", "), call. = FALSE)
+    stop(
+      "Coefficients without a variable and level: ",
+      paste(unlabelled, collapse = ", "),
+      call. = FALSE
+    )
   }
   terms <- terms[terms$term %in% used, , drop = FALSE]
   spec <- result$specification
   m2_order <- unique(unlist(lapply(fits, function(fit) fit$coefficients$M2$term)))
-  terms <- terms[order(match(terms$variable, spec$variable), match(terms$term, m2_order)), , drop = FALSE]
+  terms <- terms[
+    order(match(terms$variable, spec$variable), match(terms$term, m2_order)),
+    ,
+    drop = FALSE
+  ]
   if (anyNA(match(terms$variable, spec$variable))) {
     stop("Coefficients for variables outside the specification.", call. = FALSE)
   }
@@ -65,24 +73,33 @@ get_coefficient_table_rows <- function(result) {
   zero_fill <- CONFIG$LOGIT_SPECS$zero_fill
   label_of <- function(variable) {
     parent <- names(zero_fill)[zero_fill == variable]
-    if (length(parent)) return(paste0(label_of(parent), ", missing dummy"))
+    if (length(parent)) {
+      return(paste0(label_of(parent), ", missing dummy"))
+    }
     definition <- get_variable_definitions_by_names(variable)
     if (length(definition)) definition[[1]]$label else variable
   }
   dummy <- terms$level %in% "TRUE" & terms$base %in% "FALSE"
   first <- !duplicated(terms$variable)
+  labels <- vapply(terms$variable, label_of, character(1))
+  with_base <- !(is.na(terms$base) | dummy)
   terms$variable_label <- ifelse(
     first,
-    ifelse(is.na(terms$base) | dummy, vapply(terms$variable, label_of, character(1)),
-           paste0(vapply(terms$variable, label_of, character(1)), " (base: ", format_level_label(terms$base), ")")),
+    ifelse(
+      with_base,
+      paste0(labels, " (base: ", format_level_label(terms$base), ")"),
+      labels
+    ),
     ""
   )
   terms$level_label <- ifelse(is.na(terms$level) | dummy, "", format_level_label(terms$level))
   block <- sub(" \\(M[0-9]\\)$", "", spec$block[match(terms$variable, spec$variable)])
   terms$block <- paste0(toupper(substring(block, 1, 1)), substring(block, 2))
   rbind(
-    data.frame(term = "(Intercept)", variable = NA, level = NA, base = NA, variable_label = "Intercept",
-               level_label = "", block = NA),
+    data.frame(
+      term = "(Intercept)", variable = NA, level = NA, base = NA, variable_label = "Intercept",
+      level_label = "", block = NA
+    ),
     terms
   )
 }
@@ -134,8 +151,18 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   r <- r + 2L
   fit_heading <- r
   cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = "Model fit")
-  fit_rows <- c(N = "n", Returns = "events", `Log-likelihood` = "log_likelihood", `McFadden R2` = "mcfadden_r2")
-  fit_formats <- c(n = "%.0f", events = "%.0f", log_likelihood = "%.3f", mcfadden_r2 = "%.3f")
+  fit_rows <- c(
+    N = "n",
+    Returns = "events",
+    `Log-likelihood` = "log_likelihood",
+    `McFadden R2` = "mcfadden_r2"
+  )
+  fit_formats <- c(
+    n = "%.0f",
+    events = "%.0f",
+    log_likelihood = "%.3f",
+    mcfadden_r2 = "%.3f"
+  )
   for (label in names(fit_rows)) {
     r <- r + 1L
     cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = label)
@@ -143,13 +170,17 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
       fit <- fits[[model]]$fit
       for (j in seq_along(specs)) {
         value <- fit[[fit_rows[[label]]]][match(specs[j], fit$specification)]
-        cells[[length(cells) + 1L]] <- list(row = r, col = model_cols[[model]][j],
-                                            value = sprintf(fit_formats[[fit_rows[[label]]]], value))
+        cells[[length(cells) + 1L]] <- list(
+          row = r, col = model_cols[[model]][j],
+          value = sprintf(fit_formats[[fit_rows[[label]]]], value)
+        )
       }
     }
   }
-  lr_labels <- c(`All travel` = "LR test, all travel (M2 vs M1)", V = "LR test, travel V removed from M2",
-                 S = "LR test, travel S removed from M2", O = "LR test, travel O removed from M2")
+  lr_labels <- c(
+    `All travel` = "LR test, all travel (M2 vs M1)", V = "LR test, travel V removed from M2",
+    S = "LR test, travel S removed from M2", O = "LR test, travel O removed from M2"
+  )
   lr_rows <- integer()
   for (comparison in names(lr_labels)) {
     r <- r + 1L
@@ -162,69 +193,103 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
       if (is.na(k)) next
       cells[[length(cells) + 1L]] <- list(
         row = r, col = model_cols[[model]][3],
-        value = sprintf("%.2f (%d) %-3s", tests$statistic[k], as.integer(tests$df[k]), get_stars(tests$p_value[k]))
+        value = sprintf(
+          "%.2f (%d) %-3s",
+          tests$statistic[k],
+          as.integer(tests$df[k]),
+          get_stars(tests$p_value[k])
+        )
       )
     }
   }
   r <- r + 2L
   notes <- c(
-    "Log-odds of the outcome. *** p < 0.01, ** p < 0.05, * p < 0.1; green = significant positive, orange = significant negative, grey = p >= 0.1.",
+    paste(
+      "Log-odds of the outcome. *** p < 0.01, ** p < 0.05, * p < 0.1;",
+      "green = significant positive, orange = significant negative, grey = p >= 0.1."
+    ),
     "Coefficient p-values use robust (HC0) standard errors; the LR tests use the likelihood-ratio p-value.",
     "M0: channel only; M1: + controls; M2: + travel groups V, S and O. Base category in parentheses.",
     "Income relative to rent: a missing income band is set to 0 with the missing dummy.",
     "Standard errors, confidence intervals and exact p-values are in the Coefficients sheet."
   )
   note_rows <- r + seq_along(notes) - 1L
-  for (i in seq_along(notes)) cells[[length(cells) + 1L]] <- list(row = note_rows[i], col = 1L, value = notes[i])
+  for (i in seq_along(notes)) {
+    cells[[length(cells) + 1L]] <- list(row = note_rows[i], col = 1L, value = notes[i])
+  }
 
   # Write.
   openxlsx::addWorksheet(wb, sheet)
   value_cols <- unlist(model_cols)
-  value_style <- openxlsx::createStyle(fontName = "Consolas", fontSize = 10, halign = "right", numFmt = "@")
-  openxlsx::addStyle(wb, sheet, value_style, rows = 3:max(note_rows), cols = value_cols, gridExpand = TRUE)
+  value_style <- openxlsx::createStyle(
+    fontName = "Consolas",
+    fontSize = 10,
+    halign = "right",
+    numFmt = "@"
+  )
+  openxlsx::addStyle(
+    wb, sheet, value_style,
+    rows = 3:max(note_rows), cols = value_cols, gridExpand = TRUE
+  )
   for (cell in cells) {
     openxlsx::writeData(wb, sheet, cell$value, startCol = cell$col, startRow = cell$row)
   }
   openxlsx::writeData(wb, sheet, "Coefficients (log-odds)", startCol = 1, startRow = 1)
-  openxlsx::writeData(wb, sheet, t(c("Variable", "Level")), startCol = 1, startRow = 2, colNames = FALSE)
+  openxlsx::writeData(
+    wb, sheet, t(c("Variable", "Level")),
+    startCol = 1, startRow = 2, colNames = FALSE
+  )
   bold <- openxlsx::createStyle(textDecoration = "bold")
   openxlsx::addStyle(wb, sheet, bold, rows = 1, cols = 1)
   for (model in models) {
     cols <- model_cols[[model]]
-    title <- if (model %in% names(LOGIT_TABLE_MODEL_TITLES)) LOGIT_TABLE_MODEL_TITLES[[model]] else model
-    fill <- if (model %in% names(LOGIT_TABLE_MODEL_FILLS)) LOGIT_TABLE_MODEL_FILLS[[model]] else "#EDEDED"
+    title <- LOGIT_TABLE_MODEL_TITLES[[model]]
+    fill <- LOGIT_TABLE_MODEL_FILLS[[model]]
     openxlsx::writeData(wb, sheet, title, startCol = cols[1], startRow = 1)
     openxlsx::mergeCells(wb, sheet, cols = cols, rows = 1)
-    openxlsx::addStyle(wb, sheet, openxlsx::createStyle(textDecoration = "bold", halign = "center", fgFill = fill),
-                       rows = 1, cols = cols, gridExpand = TRUE)
+    openxlsx::addStyle(
+      wb, sheet,
+      openxlsx::createStyle(textDecoration = "bold", halign = "center", fgFill = fill),
+      rows = 1, cols = cols, gridExpand = TRUE
+    )
     openxlsx::writeData(wb, sheet, t(specs), startCol = cols[1], startRow = 2, colNames = FALSE)
   }
   header <- openxlsx::createStyle(textDecoration = "bold", halign = "center", border = "bottom")
   openxlsx::addStyle(wb, sheet, header, rows = 2, cols = seq_len(last_col), gridExpand = TRUE)
   openxlsx::addStyle(wb, sheet, openxlsx::createStyle(textDecoration = "bold", border = "bottom"),
-                     rows = 2, cols = 1:2, gridExpand = TRUE)
+    rows = 2, cols = 1:2, gridExpand = TRUE
+  )
   heading <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#F2F2F2")
-  openxlsx::addStyle(wb, sheet, heading, rows = c(block_rows, fit_heading), cols = seq_len(last_col),
-                     gridExpand = TRUE, stack = TRUE)
+  openxlsx::addStyle(wb, sheet, heading,
+    rows = c(block_rows, fit_heading), cols = seq_len(last_col),
+    gridExpand = TRUE, stack = TRUE
+  )
   openxlsx::addStyle(wb, sheet, openxlsx::createStyle(fontColour = "#595959", fontSize = 9),
-                     rows = note_rows, cols = 1, gridExpand = TRUE)
+    rows = note_rows, cols = 1, gridExpand = TRUE
+  )
 
   # Font colours: grey without a star and dark orange with a minus sign, as in
   # the summary workbook ("~*" is a literal asterisk), plus dark green for a
-  # significant positive coefficient (user, 2026-11-27). openxlsx gives a later
-  # rule the higher priority, so grey beats both sign colours and orange beats
-  # green on a significant negative. The LR tests get grey only.
+  # significant positive coefficient. openxlsx gives a later rule the higher
+  # priority, so grey beats both sign colours and orange beats green on a
+  # significant negative. The LR tests get grey only.
   green <- openxlsx::createStyle(fontColour = "#006100")
   orange <- openxlsx::createStyle(fontColour = "#843C0C")
   grey <- openxlsx::createStyle(fontColour = "#BFBFBF")
   for (cols in model_cols) {
-    openxlsx::conditionalFormatting(wb, sheet, cols = cols, rows = coefficient_rows,
-                                    type = "contains", rule = "~*", style = green)
-    openxlsx::conditionalFormatting(wb, sheet, cols = cols, rows = coefficient_rows,
-                                    type = "contains", rule = "-", style = orange)
+    openxlsx::conditionalFormatting(wb, sheet,
+      cols = cols, rows = coefficient_rows,
+      type = "contains", rule = "~*", style = green
+    )
+    openxlsx::conditionalFormatting(wb, sheet,
+      cols = cols, rows = coefficient_rows,
+      type = "contains", rule = "-", style = orange
+    )
     for (rows_range in list(coefficient_rows, lr_rows)) {
-      openxlsx::conditionalFormatting(wb, sheet, cols = cols, rows = rows_range,
-                                      type = "notContains", rule = "~*", style = grey)
+      openxlsx::conditionalFormatting(wb, sheet,
+        cols = cols, rows = rows_range,
+        type = "notContains", rule = "~*", style = grey
+      )
     }
   }
 

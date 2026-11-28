@@ -1,7 +1,7 @@
-# Some weekly VMT entries look like annual mileage (committee rule). Applied
-# to miles after any kilometer conversion: 5,000 or more is treated as annual
-# and divided by 52, and a result still above 2,000 becomes missing; values
-# above 2,000 and below 5,000 are ambiguous and kept as reported.
+# Some weekly VMT entries look like annual mileage. Applied to miles after any
+# kilometer conversion: 5,000 or more is treated as annual and divided by 52,
+# and a result still above 2,000 becomes missing; values above 2,000 and below
+# 5,000 are ambiguous and kept as reported.
 adjust_weekly_vmt <- function(miles) {
   annual <- !is.na(miles) & miles >= 5000
   value <- ifelse(annual, miles / 52, miles)

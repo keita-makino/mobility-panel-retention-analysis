@@ -14,7 +14,8 @@ compute_marginal_effects <- function(fit, covariance) {
   design_at <- function(changed, variable, level) {
     changed[[variable]] <- factor(rep(level, nrow(changed)), levels = fit$xlevels[[variable]])
     stats::model.matrix(stats::delete.response(stats::terms(fit)), changed,
-                        contrasts.arg = fit$contrasts, xlev = fit$xlevels)
+      contrasts.arg = fit$contrasts, xlev = fit$xlevels
+    )
   }
   for (variable in predictors) {
     if (is.factor(data[[variable]])) {
@@ -38,7 +39,8 @@ compute_marginal_effects <- function(fit, covariance) {
         level_p <- stats::plogis(drop(level_design %*% beta))
         names_out <- c(names_out, paste0(variable, ": ", level, " vs ", levels[1]))
         effects <- c(effects, mean(level_p - base_p))
-        gradients[[length(gradients) + 1L]] <- colMeans(level_design * (level_p * (1 - level_p))) - base_gradient
+        level_gradient <- colMeans(level_design * (level_p * (1 - level_p)))
+        gradients[[length(gradients) + 1L]] <- level_gradient - base_gradient
       }
     } else {
       slope <- beta[[variable]]

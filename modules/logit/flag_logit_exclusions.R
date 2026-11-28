@@ -1,6 +1,6 @@
 # Exclusions from the Chapter 3 logit population (status-table rows A3c and
-# A3d; committee replies of 2026-11-26). They apply to California first-timers
-# who pass the 2021 screen, in this order, one reason per respondent:
+# A3d). They apply to California first-timers who pass the 2021 screen, in
+# this order, one reason per respondent:
 #
 #   "OP PID"           (A3c) OP respondents with a panel PID. The survey did not
 #                      show them the recontact email question.
@@ -63,18 +63,26 @@ flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
     uid = trim_id(panel$UID)
   )
   matched_ids <- people %>%
-    inner_join(email_2021 %>% distinct(ResponseId, email), by = "ResponseId",
-               relationship = "many-to-many") %>%
+    inner_join(email_2021 %>% distinct(ResponseId, email),
+      by = "ResponseId",
+      relationship = "many-to-many"
+    ) %>%
     inner_join(complete_emails, by = "email", relationship = "many-to-many") %>%
     filter(is.na(reference) | is.na(uid) | reference != uid) %>%
     distinct(ResponseId) %>%
     pull(ResponseId)
 
-  base <- get_logit_eligibility(panel$passes_2021_screen, panel$logit_first_time, panel$is_ca) %in% TRUE
+  base <- get_logit_eligibility(
+    panel$passes_2021_screen,
+    panel$logit_first_time,
+    panel$is_ca
+  ) %in% TRUE
   op <- as.character(convert_labelled_to_factor(panel$logit_channel)) %in% "OP"
   pid_filled <- !is.na(trim_id(panel$PID))
   retained_2023 <- panel$retained_2023 %in% TRUE
-  dropped_duplicate <- !retained_2023 & panel$raw_reached_2023 %in% TRUE & panel$gc_pass_2023 %in% TRUE
+  dropped_duplicate <- !retained_2023 &
+    panel$raw_reached_2023 %in% TRUE &
+    panel$gc_pass_2023 %in% TRUE
   kept_side <- retained_2023 & people$uid %in% kept_with_other_dropped
   email_match <- !retained_2023 & people$ResponseId %in% matched_ids
 
@@ -85,7 +93,9 @@ flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
     email_match ~ "2023 email match"
   )
   counts <- table(panel$logit_exclusion)
-  message("Logit exclusions (A3c/A3d): ",
-          paste(sprintf("%s %d", names(counts), as.integer(counts)), collapse = "; "))
+  message(
+    "Logit exclusions (A3c/A3d): ",
+    paste(sprintf("%s %d", names(counts), as.integer(counts)), collapse = "; ")
+  )
   panel
 }

@@ -48,15 +48,17 @@ build_database <- function(data) {
 
   # ICLV sample: compute the existing ICLV columns using the original sample
   # at each stage.
-  df_completed <- df_with_zip %>% filter(passes_2021_screen) %>% select(-passes_2021_screen)
+  df_completed <- df_with_zip %>%
+    filter(passes_2021_screen) %>%
+    select(-passes_2021_screen)
   output_irregular_longitudinal_recode(df_completed)
   df_ca <- df_completed %>% filter(is_ca)
   message("1. after CA filter:  ", nrow(df_ca))
 
-  # The ICLV also drops the A3d cases: they answered 2023 under another ID,
-  # so their 2023 outcome is misread (user decision). A3c (OP PID) needs no
-  # step here: without a 2021 email they are already Refused. Applied before
-  # sample-dependent recoding such as the rent imputation.
+  # The ICLV also drops the A3d cases: they answered 2023 under another ID, so
+  # their 2023 outcome is misread. A3c (OP PID) needs no step here: without a
+  # 2021 email they are already Refused. Applied before sample-dependent
+  # recoding such as the rent imputation.
   a3d_rows <- df_logit_panel$.database_row[
     df_logit_panel$logit_exclusion %in% c("2023 duplicate", "2023 email match")
   ]
@@ -119,7 +121,9 @@ build_database <- function(data) {
 
   # Flag rows with missing model variables
   df_iclv <- filter_data(df_selected, keep_all = TRUE)
-  df_filtered <- df_iclv %>% filter(eligible_iclv) %>% select(-eligible_iclv)
+  df_filtered <- df_iclv %>%
+    filter(eligible_iclv) %>%
+    select(-eligible_iclv)
   save_stage(df_filtered, "07_after_missing_filter")
 
   export_retention_counts(df_filtered, "retention_counts_final")

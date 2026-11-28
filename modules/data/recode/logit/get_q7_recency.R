@@ -1,7 +1,7 @@
 # 2021 Q7 asks how recently carsharing, ridehailing, bikesharing and shared
 # e-scooters were used (0 = never, 1 = not in the last 30 days, 2 = in the
 # last 30 days). A blank row counts as never used when any row of Q7 is
-# answered; an all-blank Q7 stays missing (committee rule).
+# answered; an all-blank Q7 stays missing.
 get_q7_recency <- function(df, item) {
   values <- lapply(
     df[c(

@@ -21,7 +21,10 @@ get_status_table_chapter_figures <- function() {
   figures
 }
 
-create_status_table_2023 <- function(database, chapter_figures = get_status_table_chapter_figures()) {
+create_status_table_2023 <- function(
+  database,
+  chapter_figures = get_status_table_chapter_figures()
+) {
   # A saved database stores flags as numbers and blank strings for missing text.
   as_flag <- function(x) as.logical(haven::zap_labels(x))
   as_text <- function(x) {
@@ -53,14 +56,19 @@ create_status_table_2023 <- function(database, chapter_figures = get_status_tabl
     stop("Unexpected first-time channel in the database.", call. = FALSE)
   }
   if (any(!d$zip_status %in% c("CA", "Outside CA", "Unknown"))) {
-    stop("zip_status_2021 is missing or has unexpected values. Rebuild the database.", call. = FALSE)
+    stop(
+      "zip_status_2021 is missing or has unexpected values. Rebuild the database.",
+      call. = FALSE
+    )
   }
 
   ca_screened <- d$zip_status == "CA" & d$passes
   a3d_reasons <- c("2023 duplicate", "2023 email match")
   if (any(!is.na(d$exclusion) & !(d$exclusion %in% c("OP PID", a3d_reasons) & ca_screened))) {
-    stop("logit_exclusion is set outside California screened first-timers or has an unexpected value.",
-         call. = FALSE)
+    stop(
+      "logit_exclusion is set outside California screened first-timers or has an unexpected value.",
+      call. = FALSE
+    )
   }
   population <- ca_screened & is.na(d$exclusion)
   consented <- population & d$C %in% TRUE
@@ -105,7 +113,8 @@ create_status_table_2023 <- function(database, chapter_figures = get_status_tabl
   value <- function(r) counts[r, ]
 
   checks <- rbind(
-    K1 = value("A1") - value("A2") - value("A3a") - value("A3b") - value("A3c") - value("A3d") - value("A4"),
+    K1 = value("A1") - value("A2") - value("A3a") - value("A3b") - value("A3c") -
+      value("A3d") - value("A4"),
     K2 = value("A4") - value("B1") - value("B2") - value("B3"),
     K3 = value("B3") - value("C1") - value("C2"),
     K4 = value("C2") - value("C3") - value("C4a") - value("C4b") - value("C4c") -
@@ -122,7 +131,9 @@ create_status_table_2023 <- function(database, chapter_figures = get_status_tabl
   # Notes give totals; the per-row counts are in the table.
   issue_summary <- function(mask) {
     tab <- table(d$issue[mask])
-    if (!length(tab)) return("")
+    if (!length(tab)) {
+      return("")
+    }
     paste(sprintf("%s %d", names(tab), as.integer(tab)), collapse = "; ")
   }
   reason_summary <- function(mask) {
@@ -131,7 +142,9 @@ create_status_table_2023 <- function(database, chapter_figures = get_status_tabl
   }
   duplicate_note <- if (any(rows$C4c & d$reason %in% "Duplicate 2023 email")) {
     " Duplicate 2023 email = a complete response (E2 submitted, gc = 1) dropped from the team's 2023 file as a duplicate."
-  } else ""
+  } else {
+    ""
+  }
   n_of <- function(mask) sum(mask)
   nonconsenter_record <- population & d$issue %in% "nonconsenter_in_export"
   consent_unknown <- population & is.na(d$C)
@@ -172,13 +185,19 @@ create_status_table_2023 <- function(database, chapter_figures = get_status_tabl
         "same invitation address has another ID. %d not retained whose 2021 email (lower case, spaces removed)",
         "equals the invitation or typed email of a 2023 complete under another ID."
       ),
-      n_of(rows$A3d & d$exclusion %in% "2023 duplicate"), n_of(rows$A3d & d$exclusion %in% "2023 email match")
+      n_of(rows$A3d & d$exclusion %in% "2023 duplicate"),
+      n_of(rows$A3d & d$exclusion %in% "2023 email match")
     ),
-    B1 =nonconsenter_note(rows$B1),
+    B1 = nonconsenter_note(rows$B1),
     B2 = nonconsenter_note(rows$B2),
     B3 = if (n_of(consent_unknown)) {
-      sprintf("Consent unknown for %d (2021 email lookup not matched); they are in no B row.", n_of(consent_unknown))
-    } else "",
+      sprintf(
+        "Consent unknown for %d (2021 email lookup not matched); they are in no B row.",
+        n_of(consent_unknown)
+      )
+    } else {
+      ""
+    },
     C1 = "Includes any bounced invitations (no bounce records are available).",
     C2 = if (n_of(rows$C6)) "B3 - C1; includes the C6 cases." else "B3 - C1.",
     C4a = "Failed an early attention check (A_i or A_aa); this sets gc = 2 and ends the survey.",
@@ -190,23 +209,30 @@ create_status_table_2023 <- function(database, chapter_figures = get_status_tabl
     },
     C5 = "No eligibility screen was applied in 2023.",
     C6 = if (n_of(rows$C6)) paste("By issue:", issue_summary(rows$C6)) else "None.",
-    # Checked 2026-11-25: these records also have a blank gc in the retained file,
+    # These records also have a blank gc in the retained file,
     # and every blank-gc record there is unfinished (Finished = 0, no final page).
     C7 = if (n_of(rt_mismatch)) {
       paste(c(
-        if (n_of(rt_gc_blank)) sprintf(
-          paste(
-            "Includes %d (%s) who submitted E2 but broke off before the end of the survey (Finished = 0);",
-            "gc is set only at the end, so it is blank in both the raw export and the team's file.",
-            "The team's file keeps them, so they are counted as RT."
-          ),
-          n_of(rt_gc_blank), by_channel(rt_gc_blank)
-        ),
-        if (n_of(rt_other_mismatch)) sprintf(
-          "Includes %d whose raw-export record does not otherwise confirm retention.", n_of(rt_other_mismatch)
-        )
+        if (n_of(rt_gc_blank)) {
+          sprintf(
+            paste(
+              "Includes %d (%s) who submitted E2 but broke off before the end of the survey (Finished = 0);",
+              "gc is set only at the end, so it is blank in both the raw export and the team's file.",
+              "The team's file keeps them, so they are counted as RT."
+            ),
+            n_of(rt_gc_blank), by_channel(rt_gc_blank)
+          )
+        },
+        if (n_of(rt_other_mismatch)) {
+          sprintf(
+            "Includes %d whose raw-export record does not otherwise confirm retention.",
+            n_of(rt_other_mismatch)
+          )
+        }
       ), collapse = " ")
-    } else "",
+    } else {
+      ""
+    },
     C7a = sprintf(
       "From 2023 home_state (geocoded home location). Unknown (blank or unrecognized) for %d.",
       n_of(rt_residence_unknown)
@@ -224,7 +250,10 @@ create_status_table_2023 <- function(database, chapter_figures = get_status_tabl
   list(
     table = table,
     checks = as_tibble(checks, rownames = "check"),
-    comparison = as_tibble(ours - chapter_figures[rownames(ours), , drop = FALSE], rownames = "compare"),
+    comparison = as_tibble(
+      ours - chapter_figures[rownames(ours), , drop = FALSE],
+      rownames = "compare"
+    ),
     issues = issues
   )
 }

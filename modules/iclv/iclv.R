@@ -130,7 +130,7 @@ apollo_beta <- c(
   l_eng_x_iv_distribution_4 = 0,
 
   # Structural equation: terms selected by p < 1e-4 on the eligible_iclv sample
-  # (2026-11-27); iv_distribution is kept in every equation by design
+  # (run in output_dir); iv_distribution is kept in every equation by design
   a_a1_iv_age_1 = 0,
   a_a1_iv_age_3 = 0,
   a_a1_iv_bike_days_2 = 0,
@@ -400,7 +400,7 @@ apollo_probabilities <- function(
 
   P <- list()
 
-  # Indicator assignment from the PCA on the eligible_iclv sample (2026-11-27)
+  # Indicator assignment from the PCA on the eligible_iclv sample (run in output_dir)
   attitude_indicators <- list(
     `1` = c("att_04", "att_06", "att_07", "att_11", "att_18", "att_21", "att_27", "att_28"),
     `2` = c("att_01", "att_13", "att_19", "att_24", "att_25", "att_26"),
@@ -408,7 +408,7 @@ apollo_probabilities <- function(
     `4` = c("att_02", "att_15", "att_17"),
     `5` = c(
       "att_09",
-      # "att_14", # every |loading| < 0.3 in the 2026-11-27 PCA
+      # "att_14", # every |loading| < 0.3 in that PCA
       "att_16",
       "att_20",
       # "att_21", # moved to LV1

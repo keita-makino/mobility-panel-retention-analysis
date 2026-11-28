@@ -1,23 +1,26 @@
 # M2 sensitivity fits. S1: return redefined as starting the 2023 survey (A, B2).
 # S2: complete travel information only (A). S3: OP vs pooled non-OP channel
 # (A). S4 (delivered invitations only) was dropped because there are no
-# bounce records (committee, 2026-11-26).
+# bounce records.
 fit_logit_sensitivities <- function(data, controls, travel_groups) {
   channel <- CONFIG$LOGIT_SPECS$variables$channel
   travel <- unlist(travel_groups, use.names = FALSE)
   predictors <- c(channel, controls, travel)
 
   fit_m2 <- function(input, model, keep = rep(TRUE, nrow(input))) {
-    tryCatch({
-      sample <- get_logit_estimation_sample(input, model, predictors, keep)
-      fit <- fit_logit(sample, predictors)
-      covariance <- compute_robust_covariance(fit)
-      list(
-        n = nrow(sample$data), events = sum(sample$data[[sample$outcome]]),
-        log_likelihood = as.numeric(stats::logLik(fit)),
-        marginal_effects_pp = compute_marginal_effects(fit, covariance)
-      )
-    }, error = function(error) list(status = conditionMessage(error)))
+    tryCatch(
+      {
+        sample <- get_logit_estimation_sample(input, model, predictors, keep)
+        fit <- fit_logit(sample, predictors)
+        covariance <- compute_robust_covariance(fit)
+        list(
+          n = nrow(sample$data), events = sum(sample$data[[sample$outcome]]),
+          log_likelihood = as.numeric(stats::logLik(fit)),
+          marginal_effects_pp = compute_marginal_effects(fit, covariance)
+        )
+      },
+      error = function(error) list(status = conditionMessage(error))
+    )
   }
 
   consented <- data$eligible_logit %in% TRUE & data$C %in% TRUE
@@ -38,8 +41,11 @@ fit_logit_sensitivities <- function(data, controls, travel_groups) {
   s2 <- list(A = fit_m2(data, "A", complete_travel))
 
   pooled <- data
-  pooled[[channel]] <- factor(ifelse(convert_labelled_to_factor(data[[channel]]) == "OP", "OP", "Non-OP"),
-                              levels = c("OP", "Non-OP"))
+  is_op <- convert_labelled_to_factor(data[[channel]]) == "OP"
+  pooled[[channel]] <- factor(
+    ifelse(is_op, "OP", "Non-OP"),
+    levels = c("OP", "Non-OP")
+  )
   s3 <- list(A = fit_m2(pooled, "A"))
 
   list(S1 = s1, S2 = s2, S3 = s3)

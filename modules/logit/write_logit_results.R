@@ -5,20 +5,30 @@ get_logit_sensitivity_tables <- function(sensitivities) {
   for (check in names(sensitivities)) {
     entry <- sensitivities[[check]]
     if (!is.null(entry$status)) {
-      summary[[length(summary) + 1L]] <- data.frame(check, model = NA_character_, n = NA_real_, events = NA_real_,
-                                                    log_likelihood = NA_real_, status = entry$status)
+      summary[[length(summary) + 1L]] <- data.frame(check,
+        model = NA_character_, n = NA_real_, events = NA_real_,
+        log_likelihood = NA_real_, status = entry$status
+      )
       next
     }
     for (model in names(entry)) {
       fit <- entry[[model]]
       if (!is.null(fit$status)) {
-        summary[[length(summary) + 1L]] <- data.frame(check, model, n = NA_real_, events = NA_real_,
-                                                      log_likelihood = NA_real_, status = fit$status)
+        summary[[length(summary) + 1L]] <- data.frame(check, model,
+          n = NA_real_, events = NA_real_,
+          log_likelihood = NA_real_, status = fit$status
+        )
         next
       }
-      summary[[length(summary) + 1L]] <- data.frame(check, model, n = fit$n, events = fit$events,
-                                                    log_likelihood = fit$log_likelihood, status = "fitted")
-      effects[[length(effects) + 1L]] <- cbind(check = check, model = model, fit$marginal_effects_pp)
+      summary[[length(summary) + 1L]] <- data.frame(check, model,
+        n = fit$n, events = fit$events,
+        log_likelihood = fit$log_likelihood, status = "fitted"
+      )
+      effects[[length(effects) + 1L]] <- cbind(
+        check = check,
+        model = model,
+        fit$marginal_effects_pp
+      )
     }
   }
   list(summary = do.call(rbind, summary), marginal_effects_pp = do.call(rbind, effects))
@@ -29,7 +39,12 @@ write_logit_results <- function(result, output_path, overwrite = FALSE) {
     stop("Output workbook exists. Set overwrite = TRUE to replace it.", call. = FALSE)
   }
   fits <- result$models
-  stack <- function(f) do.call(rbind, lapply(names(fits), function(model) cbind(model = model, f(fits[[model]]))))
+  # One table over the models, with a model column first.
+  stack <- function(f) {
+    do.call(rbind, lapply(names(fits), function(model) {
+      cbind(model = model, f(fits[[model]]))
+    }))
+  }
   coefficients <- stack(function(fit) {
     do.call(rbind, lapply(names(fit$coefficients), function(spec) {
       cbind(specification = spec, fit$coefficients[[spec]])

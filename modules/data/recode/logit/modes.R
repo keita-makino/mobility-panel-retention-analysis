@@ -62,9 +62,9 @@ recode_logit_modes <- function(df) {
         )
       )
     )
-  # A blank item counts as not used, unless every commute and leisure item
-  # is blank; then the count is missing (committee rule). This also covers
-  # the commute grid that nonworkers and nonstudents did not see.
+  # A blank item counts as not used, unless every commute and leisure item is
+  # blank; then the count is missing. This also covers the commute grid that
+  # nonworkers and nonstudents did not see.
   all_blank <- rowSums(!is.na(monthly_use)) == 0
   n_modes <- monthly_use %>%
     mutate(across(everything(), ~ coalesce(.x, FALSE))) %>%

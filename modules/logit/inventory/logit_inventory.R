@@ -190,7 +190,7 @@ logit_missing_exclusions <- function(data, catalogue = logit_variable_catalogue(
 }
 
 # Display status of the work items and the monthly mode count among eligible
-# first-timers (committee, 2026-11-26). In the 2021 export a blank (NA) item
+# first-timers. In the 2021 export a blank (NA) item
 # was not displayed and -99999 was displayed but unanswered. The 2021 Qualtrics
 # survey files show C7 and E2 only to respondents who checked a 2021 student
 # option in C1 or one of the six work options in C2, the same rule as

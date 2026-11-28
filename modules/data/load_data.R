@@ -66,7 +66,7 @@ load_data <- function() {
       passes_2021_screen = coalesce(
         meta_finished == 1 &
           !(meta_distribution_channel == "opinion_panel" &
-              !(trimws(as.character(gc)) %in% "1")),
+            !(trimws(as.character(gc)) %in% "1")),
         FALSE
       )
     )

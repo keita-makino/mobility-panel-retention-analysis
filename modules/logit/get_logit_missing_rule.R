@@ -4,10 +4,18 @@
 # factor without a "missing" category always drops its missing cases, except
 # the zero-filled predictors in CONFIG$LOGIT_SPECS$zero_fill. Shares use all
 # eligible first-timers, whatever the model or subset.
-get_logit_missing_rule <- function(data, predictors, threshold = CONFIG$LOGIT_SPECS$missing_threshold) {
-  empty <- data.frame(variable = character(), eligible_n = integer(), n_missing = integer(),
-                      percent_missing = numeric(), treatment = character())
-  if (!length(predictors)) return(empty)
+get_logit_missing_rule <- function(
+  data,
+  predictors,
+  threshold = CONFIG$LOGIT_SPECS$missing_threshold
+) {
+  empty <- data.frame(
+    variable = character(), eligible_n = integer(), n_missing = integer(),
+    percent_missing = numeric(), treatment = character()
+  )
+  if (!length(predictors)) {
+    return(empty)
+  }
   eligible <- data$eligible_logit %in% TRUE
   rows <- lapply(predictors, function(variable) {
     x <- get_logit_predictor(data[[variable]][eligible], variable)
@@ -25,8 +33,10 @@ get_logit_missing_rule <- function(data, predictors, threshold = CONFIG$LOGIT_SP
     } else {
       "drop (no missing category)"
     }
-    data.frame(variable, eligible_n = length(x), n_missing = sum(missing),
-               percent_missing = 100 * share, treatment)
+    data.frame(variable,
+      eligible_n = length(x), n_missing = sum(missing),
+      percent_missing = 100 * share, treatment
+    )
   })
   rbind(empty, do.call(rbind, rows))
 }

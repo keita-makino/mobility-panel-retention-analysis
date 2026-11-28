@@ -46,7 +46,8 @@ write_status_table_2023 <- function(
   # Find each row by its label in column A so the layout can move. readWorkbook()
   # drops leading empty rows, so row numbers line up only if row 1 holds the title.
   template <- openxlsx::readWorkbook(
-    wb, sheet, colNames = FALSE, skipEmptyRows = FALSE, skipEmptyCols = FALSE, cols = 1:6
+    wb, sheet,
+    colNames = FALSE, skipEmptyRows = FALSE, skipEmptyCols = FALSE, cols = 1:6
   )
   if (!grepl("status table", as.character(template[1, 1]), ignore.case = TRUE)) {
     stop("Unexpected template layout: row 1 should hold the table title.", call. = FALSE)

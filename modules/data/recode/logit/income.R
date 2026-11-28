@@ -1,8 +1,8 @@
-# Log of the income-band midpoint divided by annual ZIP rent, as iv_income.
-# A California ZIP without a rent takes the median ZIP rent of the logit
-# population (user decision), so only a missing income band leaves
-# logit_income missing. The models then set it to 0 and add
-# logit_income_missing (CONFIG$LOGIT_SPECS$zero_fill).
+# Log of the income-band midpoint divided by annual ZIP rent, as iv_income. A
+# California ZIP without a rent takes the median ZIP rent of the logit
+# population, so only a missing income band leaves logit_income missing. The
+# models then set it to 0 and add logit_income_missing
+# (CONFIG$LOGIT_SPECS$zero_fill).
 recode_logit_income <- function(df, rent_by_zip) {
   print("Recoding logit income variable")
 

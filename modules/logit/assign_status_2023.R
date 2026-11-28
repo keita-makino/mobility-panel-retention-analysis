@@ -48,7 +48,8 @@ assign_status_2023 <- function(panel) {
         nonconsenter_in_export ~ "nonconsenter_in_export",
         C & is.na(retained_2023) ~ "missing_link_id",
         delivery_conflict ~ "delivery_conflict",
-        retained_2023 & !is.na(raw_matched_2023) & !raw_confirms_retention ~ "retained_export_mismatch",
+        retained_2023 & !is.na(raw_matched_2023) & !raw_confirms_retention ~
+          "retained_export_mismatch",
         missing_from_retained ~ "missing_from_retained",
         attempt_conflict_2023 ~ "tied_attempts",
         is.na(status_2023) ~ "start_or_exclusion_unresolved"
