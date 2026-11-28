@@ -1,11 +1,16 @@
 logit_specs <- list(
-  # Outcome of each model. B1 waits for the committee, so only A and B2 run.
+  # Outcome of each model.
   outcomes = c(
     A = "R_all",
     B1 = "C",
     B2 = "R"
   ),
-  models = c("A", "B2"),
+  models = c("A", "B1", "B2"),
+  # OP had no consent decision, so B1 uses convenience and mail-online only,
+  # with mail-online as the base channel (the committee's item 7). A model
+  # not named here uses every channel and the base in settings/variables.json.
+  channels = list(B1 = c("Convenience", "Mail-online")),
+  base = list(B1 = c(logit_channel = "Mail-online")),
   variables = list(
     channel = "logit_channel",
     controls = c(

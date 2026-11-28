@@ -1,6 +1,6 @@
-# Chapter 3 logits: Models A and B2 (B1 waits for the committee), each as
-# M0 (channel), M1 (+ controls) and M2 (+ travel groups V, S and O), with
-# robust SEs, average marginal effects and likelihood-ratio tests of the
+# Chapter 3 logits: Models A, B1 (convenience and mail-online only) and B2,
+# each as M0 (channel), M1 (+ controls) and M2 (+ travel groups V, S and O),
+# with robust SEs, average marginal effects and likelihood-ratio tests of the
 # travel blocks, plus the S1-S3 and S5 sensitivities. Every table goes to one
 # workbook in dist/logit_results.
 #

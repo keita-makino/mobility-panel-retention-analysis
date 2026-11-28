@@ -1,27 +1,46 @@
 # Formatted coefficient sheet in the layout of the user's earlier ICLV summary
-# workbook: variable, level, then the log-odds with stars for each model and
-# specification. Conditional formatting colours the font (grey without a star,
-# green or orange for a significant positive or negative value), so the colour
-# follows a value that is edited by hand. Built from
+# workbook: variable, level, then for each model and specification the
+# log-odds to 4 significant figures and the robust t-statistic to 2, in place
+# of standard errors and stars (the committee's reporting format). The cells
+# are numbers. Conditional formatting colours the font from the t in the same
+# row (grey for |t| < 1.645, green or orange for a positive or negative value
+# beyond it), so the colour follows a value that is edited by hand. Built from
 # the logit result object (modules/logit/logit.R) only; no data are read.
 
 LOGIT_TABLE_MODEL_TITLES <- c(
   A = "Model A: returned (all first-timers)",
-  B1 = "Model B1: consented",
+  B1 = "Model B1: consented (convenience and mail-online only)",
   B2 = "Model B2: returned (consenters)"
 )
 LOGIT_TABLE_MODEL_FILLS <- c(A = "#DDEBF7", B1 = "#E2EFDA", B2 = "#FCE4D6")
 
-get_stars <- function(p) {
-  dplyr::case_when(p < 0.01 ~ "***", p < 0.05 ~ "**", p < 0.1 ~ "*", TRUE ~ "")
+# A value rounded to `digits` significant figures and the Excel number format
+# that shows them with trailing zeros: 4 digits give -0.6213 ("0.0000"),
+# 0.05000 ("0.00000") and 12.35 ("0.00").
+get_significant_cell <- function(x, digits) {
+  if (!is.finite(x)) {
+    return(list(value = NA_real_, format = NULL))
+  }
+  rounded <- signif(x, digits)
+  magnitude <- if (rounded == 0) 0 else floor(log10(abs(rounded)))
+  decimals <- max(0, digits - 1 - magnitude)
+  format <- if (decimals > 0) paste0("0.", strrep("0", decimals)) else "0"
+  list(value = rounded, format = format)
 }
 
-# "-0.481 ***", " 0.214 ** ": the sign and the stars take fixed widths, so the
-# decimal points line up in a right-aligned monospace column.
-format_star_text <- function(estimate, p, digits = 3) {
-  out <- sprintf(paste0("% .", digits, "f %-3s"), estimate, get_stars(p))
-  out[is.na(estimate)] <- NA_character_
-  out
+# Short form of a fit's problems for the table (see fit_logit()); the Fit
+# sheet keeps the full text.
+get_fit_problem_label <- function(x) {
+  if (identical(x, "none")) {
+    return("none")
+  }
+  parts <- strsplit(x, "; ", fixed = TRUE)[[1]]
+  short <- ifelse(
+    grepl("numerically 0 or 1", parts, fixed = TRUE),
+    "separation",
+    ifelse(parts %in% c("not converged", "boundary solution"), sub(" solution$", "", parts), "warning")
+  )
+  paste(unique(short), collapse = ", ")
 }
 
 # "1_to_2_days" -> "1-2 days", "3_plus" -> "3+", "less_than_weekly" -> "Less than weekly".
@@ -34,20 +53,23 @@ format_level_label <- function(x) {
 
 # Variable, level and base of each coefficient, read from the M2 marginal
 # effect labels ("variable: level vs base"; a numeric predictor is its name).
+# The key is the coefficient name with its base: B1's channel coefficients
+# have the names of A's but compare with mail-online, so they get own rows.
 get_coefficient_terms <- function(fit) {
   ame <- fit$marginal_effects_pp$term
   is_factor <- grepl(": ", ame, fixed = TRUE)
   variable <- ifelse(is_factor, sub(":.*$", "", ame), ame)
   level <- ifelse(is_factor, sub("^[^:]+: (.+) vs .+$", "\\1", ame), NA_character_)
   base <- ifelse(is_factor, sub("^[^:]+: .+ vs (.+)$", "\\1", ame), NA_character_)
-  data.frame(term = ifelse(is_factor, paste0(variable, level), variable), variable, level, base)
+  term <- ifelse(is_factor, paste0(variable, level), variable)
+  data.frame(key = paste(term, base, sep = " | "), term, variable, level, base)
 }
 
 get_coefficient_table_rows <- function(result) {
   fits <- result$models
   terms <- unique(do.call(rbind, lapply(fits, get_coefficient_terms)))
-  if (anyDuplicated(terms$term)) {
-    stop("A coefficient name stands for different variables or levels.", call. = FALSE)
+  if (anyDuplicated(terms$key)) {
+    stop("A coefficient name and base stand for different variables or levels.", call. = FALSE)
   }
   used <- unique(unlist(lapply(fits, function(fit) lapply(fit$coefficients, `[[`, "term"))))
   unlabelled <- setdiff(used, c("(Intercept)", terms$term))
@@ -61,8 +83,14 @@ get_coefficient_table_rows <- function(result) {
   terms <- terms[terms$term %in% used, , drop = FALSE]
   spec <- result$specification
   m2_order <- unique(unlist(lapply(fits, function(fit) fit$coefficients$M2$term)))
+  # Within a variable, the rows of one base stay together, in the model order.
+  group <- paste(terms$variable, terms$base)
   terms <- terms[
-    order(match(terms$variable, spec$variable), match(terms$term, m2_order)),
+    order(
+      match(terms$variable, spec$variable),
+      match(group, unique(group)),
+      match(terms$term, m2_order)
+    ),
     ,
     drop = FALSE
   ]
@@ -80,7 +108,7 @@ get_coefficient_table_rows <- function(result) {
     if (length(definition)) definition[[1]]$label else variable
   }
   dummy <- terms$level %in% "TRUE" & terms$base %in% "FALSE"
-  first <- !duplicated(terms$variable)
+  first <- !duplicated(paste(terms$variable, terms$base))
   labels <- vapply(terms$variable, label_of, character(1))
   with_base <- !(is.na(terms$base) | dummy)
   terms$variable_label <- ifelse(
@@ -97,8 +125,8 @@ get_coefficient_table_rows <- function(result) {
   terms$block <- paste0(toupper(substring(block, 1, 1)), substring(block, 2))
   rbind(
     data.frame(
-      term = "(Intercept)", variable = NA, level = NA, base = NA, variable_label = "Intercept",
-      level_label = "", block = NA
+      key = "(Intercept)", term = "(Intercept)", variable = NA, level = NA, base = NA,
+      variable_label = "Intercept", level_label = "", block = NA
     ),
     terms
   )
@@ -108,19 +136,32 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   fits <- result$models
   models <- names(fits)
   specs <- c("M0", "M1", "M2")
+  m2 <- match("M2", specs)
   rows <- get_coefficient_table_rows(result)
+  # The rows (coefficient and base) each model fills.
+  model_keys <- lapply(fits, function(fit) c("(Intercept)", get_coefficient_terms(fit)$key))
 
-  # Columns: variable, level, then M0-M2 per model with an empty column between models.
-  model_cols <- lapply(seq_along(models), function(i) 2L + (i - 1L) * 4L + seq_along(specs))
+  # Columns: variable, level, then a coefficient and a t column for each of
+  # M0-M2 per model, with an empty column between models.
+  width <- 2L * length(specs)
+  model_cols <- lapply(seq_along(models), function(i) {
+    2L + (i - 1L) * (width + 1L) + seq_len(width)
+  })
   names(model_cols) <- models
+  coefficient_col <- function(model, j) model_cols[[model]][2L * j - 1L]
+  t_col <- function(model, j) model_cols[[model]][2L * j]
   last_col <- max(unlist(model_cols))
 
-  # Body: a block heading before the first row of each block.
+  # Body: a block heading before the first row of each block. A cell with a
+  # format is a number shown with that Excel number format.
   block_rows <- integer()
   coefficient_rows <- integer()
-  r <- 2L
+  r <- 3L
   previous_block <- ""
   cells <- list()
+  add_number <- function(row, col, number) {
+    cells[[length(cells) + 1L]] <<- c(list(row = row, col = col), number)
+  }
   for (i in seq_len(nrow(rows))) {
     block <- rows$block[i]
     if (!is.na(block) && block != previous_block) {
@@ -134,14 +175,13 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
     cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = rows$variable_label[i])
     cells[[length(cells) + 1L]] <- list(row = r, col = 2L, value = rows$level_label[i])
     for (model in models) {
+      if (!rows$key[i] %in% model_keys[[model]]) next
       for (j in seq_along(specs)) {
         coefficients <- fits[[model]]$coefficients[[specs[j]]]
         k <- match(rows$term[i], coefficients$term)
         if (!is.na(k)) {
-          cells[[length(cells) + 1L]] <- list(
-            row = r, col = model_cols[[model]][j],
-            value = format_star_text(coefficients$estimate[k], coefficients$p_value[k])
-          )
+          add_number(r, coefficient_col(model, j), get_significant_cell(coefficients$estimate[k], 4))
+          add_number(r, t_col(model, j), get_significant_cell(coefficients$robust_t[k], 2))
         }
       }
     }
@@ -152,29 +192,57 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   fit_heading <- r
   cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = "Model fit")
   fit_rows <- c(
-    N = "n",
-    Returns = "events",
-    `Log-likelihood` = "log_likelihood",
-    `McFadden R2` = "mcfadden_r2"
+    Individuals = "n",
+    Observations = "n",
+    `Estimated parameters` = "parameters",
+    `Events (outcome = 1)` = "events",
+    `Log-likelihood at zero` = "ll_zero",
+    `Log-likelihood, constants only` = "ll_constants",
+    `Log-likelihood at convergence` = "log_likelihood",
+    `Rho-squared vs zero` = "rho2_zero",
+    `Adjusted rho-squared vs zero` = "adj_rho2_zero",
+    `McFadden rho-squared (vs constants)` = "mcfadden_r2",
+    `Adjusted rho-squared vs constants` = "adj_rho2_constants",
+    AIC = "aic",
+    BIC = "bic"
   )
-  fit_formats <- c(
-    n = "%.0f",
-    events = "%.0f",
-    log_likelihood = "%.3f",
-    mcfadden_r2 = "%.3f"
+  fit_decimals <- c(
+    n = 0,
+    parameters = 0,
+    events = 0,
+    ll_zero = 3,
+    ll_constants = 3,
+    log_likelihood = 3,
+    rho2_zero = 4,
+    adj_rho2_zero = 4,
+    mcfadden_r2 = 4,
+    adj_rho2_constants = 4,
+    aic = 2,
+    bic = 2
   )
   for (label in names(fit_rows)) {
     r <- r + 1L
+    statistic <- fit_rows[[label]]
+    decimals <- fit_decimals[[statistic]]
+    format <- if (decimals > 0) paste0("0.", strrep("0", decimals)) else "0"
     cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = label)
     for (model in models) {
       fit <- fits[[model]]$fit
       for (j in seq_along(specs)) {
-        value <- fit[[fit_rows[[label]]]][match(specs[j], fit$specification)]
-        cells[[length(cells) + 1L]] <- list(
-          row = r, col = model_cols[[model]][j],
-          value = sprintf(fit_formats[[fit_rows[[label]]]], value)
-        )
+        value <- fit[[statistic]][match(specs[j], fit$specification)]
+        add_number(r, coefficient_col(model, j), list(value = round(value, decimals), format = format))
       }
+    }
+  }
+  r <- r + 1L
+  cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = "Fit problems")
+  for (model in models) {
+    fit <- fits[[model]]$fit
+    for (j in seq_along(specs)) {
+      problems <- fit$fit_problems[match(specs[j], fit$specification)]
+      cells[[length(cells) + 1L]] <- list(
+        row = r, col = coefficient_col(model, j), value = get_fit_problem_label(problems)
+      )
     }
   }
   lr_labels <- c(
@@ -186,32 +254,54 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
     r <- r + 1L
     lr_rows <- c(lr_rows, r)
     cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = lr_labels[[comparison]])
-    cells[[length(cells) + 1L]] <- list(row = r, col = 2L, value = "chi2 (df)")
+    cells[[length(cells) + 1L]] <- list(row = r, col = 2L, value = "chi2 (df); p")
     for (model in models) {
       tests <- fits[[model]]$likelihood_ratio_tests
       k <- match(comparison, tests$comparison)
       if (is.na(k)) next
       cells[[length(cells) + 1L]] <- list(
-        row = r, col = model_cols[[model]][3],
-        value = sprintf(
-          "%.2f (%d) %-3s",
-          tests$statistic[k],
-          as.integer(tests$df[k]),
-          get_stars(tests$p_value[k])
-        )
+        row = r, col = coefficient_col(model, m2),
+        value = sprintf("%.2f (%d)", tests$statistic[k], as.integer(tests$df[k]))
       )
+      if (tests$p_value[k] < 0.001) {
+        cells[[length(cells) + 1L]] <- list(row = r, col = t_col(model, m2), value = "<0.001")
+      } else {
+        add_number(r, t_col(model, m2), get_significant_cell(tests$p_value[k], 2))
+      }
     }
   }
   r <- r + 2L
   notes <- c(
     paste(
-      "Log-odds of the outcome. *** p < 0.01, ** p < 0.05, * p < 0.1;",
-      "green = significant positive, orange = significant negative, grey = p >= 0.1."
+      "Coef.: log-odds of the outcome to 4 significant figures;",
+      "t: robust (HC0) t-statistic to 2 significant figures."
     ),
-    "Coefficient p-values use robust (HC0) standard errors; the LR tests use the likelihood-ratio p-value.",
+    paste(
+      "Font colour from the t shown: green t >= 1.645, orange t <= -1.645 (p < 0.1, two-sided),",
+      "grey otherwise. LR tests: chi2 (df) in the M2 Coef. column and the p-value in its t column;",
+      "grey = p >= 0.1."
+    ),
     "M0: channel only; M1: + controls; M2: + travel groups V, S and O. Base category in parentheses.",
+    paste(
+      "B1: convenience and mail-online only, with mail-online as the base channel. OP had no",
+      "consent decision: OP respondents with a panel ID were not shown the email question (and",
+      "are excluded), and the others could not finish without an email, so every OP respondent",
+      "in the population consented."
+    ),
+    "Events (outcome = 1): returned in A and B2, consented in B1.",
+    paste(
+      "Fit problems: separation = fitted probabilities numerically 0 or 1 (glm's warning).",
+      "Estimates are shown as estimated; no variable is dropped and no level merged. A blank",
+      "cell for a level of a variable in the model: the sample has no case at that level.",
+      "Full text in the Fit sheet (fit_problems, levels_without_cases)."
+    ),
     "Income relative to rent: a missing income band is set to 0 with the missing dummy.",
-    "Standard errors, confidence intervals and exact p-values are in the Coefficients sheet."
+    paste(
+      "Fit as in Apollo: LL at zero = every probability 0.5; adjusted rho-squared",
+      "vs zero = 1 - (LL - K) / LL(0), vs constants = 1 - (LL - K + 1) / LL(C);",
+      "AIC = -2 LL + 2 K; BIC = -2 LL + K ln(N). One observation per individual."
+    ),
+    "Standard errors, confidence intervals and unrounded values are in the Coefficients and Fit sheets."
   )
   note_rows <- r + seq_along(notes) - 1L
   for (i in seq_along(notes)) {
@@ -221,23 +311,42 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   # Write.
   openxlsx::addWorksheet(wb, sheet)
   value_cols <- unlist(model_cols)
-  value_style <- openxlsx::createStyle(
-    fontName = "Consolas",
-    fontSize = 10,
-    halign = "right",
-    numFmt = "@"
-  )
+  value_style <- function(format = "GENERAL") {
+    openxlsx::createStyle(
+      fontName = "Consolas",
+      fontSize = 10,
+      halign = "right",
+      numFmt = format
+    )
+  }
   openxlsx::addStyle(
-    wb, sheet, value_style,
-    rows = 3:max(note_rows), cols = value_cols, gridExpand = TRUE
+    wb, sheet, value_style(),
+    rows = 4:max(lr_rows), cols = value_cols, gridExpand = TRUE
   )
   for (cell in cells) {
     openxlsx::writeData(wb, sheet, cell$value, startCol = cell$col, startRow = cell$row)
   }
-  openxlsx::writeData(wb, sheet, "Coefficients (log-odds)", startCol = 1, startRow = 1)
+  formats <- vapply(
+    cells,
+    function(cell) if (is.null(cell$format)) NA_character_ else cell$format,
+    character(1)
+  )
+  for (format in unique(formats[!is.na(formats)])) {
+    at <- cells[formats %in% format]
+    openxlsx::addStyle(
+      wb, sheet, value_style(format),
+      rows = vapply(at, function(cell) as.numeric(cell$row), numeric(1)),
+      cols = vapply(at, function(cell) as.numeric(cell$col), numeric(1)),
+      gridExpand = FALSE
+    )
+  }
+  openxlsx::writeData(
+    wb, sheet, "Coefficients (log-odds) and robust t-statistics",
+    startCol = 1, startRow = 1
+  )
   openxlsx::writeData(
     wb, sheet, t(c("Variable", "Level")),
-    startCol = 1, startRow = 2, colNames = FALSE
+    startCol = 1, startRow = 3, colNames = FALSE
   )
   bold <- openxlsx::createStyle(textDecoration = "bold")
   openxlsx::addStyle(wb, sheet, bold, rows = 1, cols = 1)
@@ -252,12 +361,23 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
       openxlsx::createStyle(textDecoration = "bold", halign = "center", fgFill = fill),
       rows = 1, cols = cols, gridExpand = TRUE
     )
-    openxlsx::writeData(wb, sheet, t(specs), startCol = cols[1], startRow = 2, colNames = FALSE)
+    for (j in seq_along(specs)) {
+      spec_cols <- c(coefficient_col(model, j), t_col(model, j))
+      openxlsx::writeData(wb, sheet, specs[j], startCol = spec_cols[1], startRow = 2)
+      openxlsx::mergeCells(wb, sheet, cols = spec_cols, rows = 2)
+      openxlsx::writeData(
+        wb, sheet, t(c("Coef.", "t")),
+        startCol = spec_cols[1], startRow = 3, colNames = FALSE
+      )
+    }
   }
+  openxlsx::addStyle(wb, sheet, openxlsx::createStyle(textDecoration = "bold", halign = "center"),
+    rows = 2, cols = seq_len(last_col), gridExpand = TRUE
+  )
   header <- openxlsx::createStyle(textDecoration = "bold", halign = "center", border = "bottom")
-  openxlsx::addStyle(wb, sheet, header, rows = 2, cols = seq_len(last_col), gridExpand = TRUE)
+  openxlsx::addStyle(wb, sheet, header, rows = 3, cols = seq_len(last_col), gridExpand = TRUE)
   openxlsx::addStyle(wb, sheet, openxlsx::createStyle(textDecoration = "bold", border = "bottom"),
-    rows = 2, cols = 1:2, gridExpand = TRUE
+    rows = 3, cols = 1:2, gridExpand = TRUE
   )
   heading <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#F2F2F2")
   openxlsx::addStyle(wb, sheet, heading,
@@ -268,34 +388,45 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
     rows = note_rows, cols = 1, gridExpand = TRUE
   )
 
-  # Font colours: grey without a star and dark orange with a minus sign, as in
-  # the summary workbook ("~*" is a literal asterisk), plus dark green for a
-  # significant positive coefficient. openxlsx gives a later rule the higher
-  # priority, so grey beats both sign colours and orange beats green on a
-  # significant negative. The LR tests get grey only.
+  # Font colours from the t in the same row ($ fixes its column, so the rule
+  # covers the coefficient and its t): dark green for t >= 1.645, dark orange
+  # for t <= -1.645 and grey otherwise, as the summary workbook coloured a
+  # coefficient with or without a star. A blank cell counts as 0 and stays
+  # grey. The LR tests are grey when the p-value is a number of 0.1 or more
+  # ("<0.001" is text, which Excel would rank above any number).
   green <- openxlsx::createStyle(fontColour = "#006100")
   orange <- openxlsx::createStyle(fontColour = "#843C0C")
   grey <- openxlsx::createStyle(fontColour = "#BFBFBF")
-  for (cols in model_cols) {
-    openxlsx::conditionalFormatting(wb, sheet,
-      cols = cols, rows = coefficient_rows,
-      type = "contains", rule = "~*", style = green
-    )
-    openxlsx::conditionalFormatting(wb, sheet,
-      cols = cols, rows = coefficient_rows,
-      type = "contains", rule = "-", style = orange
-    )
-    for (rows_range in list(coefficient_rows, lr_rows)) {
-      openxlsx::conditionalFormatting(wb, sheet,
-        cols = cols, rows = rows_range,
-        type = "notContains", rule = "~*", style = grey
+  for (model in models) {
+    for (j in seq_along(specs)) {
+      t_ref <- paste0("$", openxlsx::int2col(t_col(model, j)), min(coefficient_rows))
+      rules <- list(
+        list(rule = paste0(t_ref, ">=1.645"), style = green),
+        list(rule = paste0(t_ref, "<=-1.645"), style = orange),
+        list(rule = paste0("ABS(", t_ref, ")<1.645"), style = grey)
       )
+      for (rule in rules) {
+        openxlsx::conditionalFormatting(wb, sheet,
+          cols = c(coefficient_col(model, j), t_col(model, j)), rows = coefficient_rows,
+          type = "expression", rule = rule$rule, style = rule$style
+        )
+      }
     }
+    p_ref <- paste0("$", openxlsx::int2col(t_col(model, m2)), min(lr_rows))
+    openxlsx::conditionalFormatting(wb, sheet,
+      cols = c(coefficient_col(model, m2), t_col(model, m2)), rows = lr_rows,
+      type = "expression", rule = paste0("AND(ISNUMBER(", p_ref, "),", p_ref, ">=0.1)"),
+      style = grey
+    )
   }
 
+  coefficient_cols <- unlist(lapply(models, function(model) {
+    vapply(seq_along(specs), function(j) coefficient_col(model, j), integer(1))
+  }))
   openxlsx::setColWidths(wb, sheet, cols = 1:2, widths = c(40, 26))
-  openxlsx::setColWidths(wb, sheet, cols = value_cols, widths = 13)
+  openxlsx::setColWidths(wb, sheet, cols = coefficient_cols, widths = 11)
+  openxlsx::setColWidths(wb, sheet, cols = setdiff(value_cols, coefficient_cols), widths = 7)
   openxlsx::setColWidths(wb, sheet, cols = setdiff(3:last_col, value_cols), widths = 2)
-  openxlsx::freezePane(wb, sheet, firstActiveRow = 3, firstActiveCol = 3)
+  openxlsx::freezePane(wb, sheet, firstActiveRow = 4, firstActiveCol = 3)
   invisible(list(rows = rows, coefficient_rows = coefficient_rows, model_cols = model_cols))
 }
