@@ -13,6 +13,9 @@
 #                      invitation or typed email of a 2023 complete under
 #                      another ID.
 #
+# `logit_exclusion_s5` gives the same reasons for sensitivity S5, whose base
+# also takes the finished OP records with gc = 5 (`logit_gc5_2021`).
+#
 # Emails are lower case with all whitespace removed. A 2023 complete submitted
 # page E2 with gc = 1 or blank (as in recode_status_2023_flags()). Uses the
 # link flags from join_status_2023(), not status_2023, so it can run before
@@ -72,8 +75,15 @@ flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
     distinct(ResponseId) %>%
     pull(ResponseId)
 
+  # The reasons are row by row, so they are set once on the S5 base (the 2021
+  # screen plus the gc = 5 records) and masked to the main base.
   base <- get_logit_eligibility(
     panel$passes_2021_screen,
+    panel$logit_first_time,
+    panel$is_ca
+  ) %in% TRUE
+  base_s5 <- get_logit_eligibility(
+    panel$passes_2021_screen | panel$logit_gc5_2021,
     panel$logit_first_time,
     panel$is_ca
   ) %in% TRUE
@@ -86,16 +96,22 @@ flag_logit_exclusions <- function(panel, retained, raw, email_2021) {
   kept_side <- retained_2023 & people$uid %in% kept_with_other_dropped
   email_match <- !retained_2023 & people$ResponseId %in% matched_ids
 
-  panel$logit_exclusion <- case_when(
-    !base ~ NA_character_,
+  reason <- case_when(
     op & pid_filled ~ "OP PID",
     dropped_duplicate | kept_side ~ "2023 duplicate",
     email_match ~ "2023 email match"
   )
+  panel$logit_exclusion <- if_else(base, reason, NA_character_)
+  panel$logit_exclusion_s5 <- if_else(base_s5, reason, NA_character_)
   counts <- table(panel$logit_exclusion)
   message(
     "Logit exclusions (A3c/A3d): ",
     paste(sprintf("%s %d", names(counts), as.integer(counts)), collapse = "; ")
+  )
+  counts_s5 <- table(panel$logit_exclusion_s5[base_s5 & !base])
+  message(
+    "S5 exclusions among the gc = 5 records: ",
+    paste(sprintf("%s %d", names(counts_s5), as.integer(counts_s5)), collapse = "; ")
   )
   panel
 }

@@ -57,7 +57,10 @@ main <- function(overwrite_data = FALSE) {
     "logit_vmt_weekly_adj",
     "logit_vmt_weekly_flag",
     "logit_exclusion",
-    "logit_income_missing"
+    "logit_income_missing",
+    "logit_gc5_2021",
+    "eligible_logit_s5",
+    "logit_exclusion_s5"
   )
   cache_matches_sample <- all(required_columns %in% names(database)) &&
     identical(

@@ -50,7 +50,7 @@ build_database <- function(data) {
   # at each stage.
   df_completed <- df_with_zip %>%
     filter(passes_2021_screen) %>%
-    select(-passes_2021_screen)
+    select(-passes_2021_screen, -logit_gc5_2021)
   output_irregular_longitudinal_recode(df_completed)
   df_ca <- df_completed %>% filter(is_ca)
   message("1. after CA filter:  ", nrow(df_ca))
@@ -145,7 +145,10 @@ build_database <- function(data) {
   database %>%
     mutate(
       across(
-        c(status_2023, status_2023_issue, screening_reason_2023, logit_exclusion),
+        c(
+          status_2023, status_2023_issue, screening_reason_2023,
+          logit_exclusion, logit_exclusion_s5
+        ),
         ~ haven::labelled_spss(.x, na_values = "")
       )
     ) %>%

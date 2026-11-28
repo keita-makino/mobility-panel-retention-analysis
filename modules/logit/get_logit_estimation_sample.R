@@ -1,18 +1,21 @@
 # The common estimation sample of one model: eligible first-timers (and, for
 # B2, consenters) with the outcome and predictors, after the missing rule of
 # get_logit_missing_rule(). Factors get the base category of
-# settings/variables.json.
+# settings/variables.json. `population` names the eligibility column
+# (eligible_logit_s5 for S5); the missing rule always comes from the main
+# population, so only the sample changes.
 get_logit_estimation_sample <- function(
   data,
   model,
   predictors,
-  keep = rep(TRUE, nrow(data))
+  keep = rep(TRUE, nrow(data)),
+  population = "eligible_logit"
 ) {
   outcomes <- CONFIG$LOGIT_SPECS$outcomes
   model <- match.arg(model, names(outcomes))
   outcome <- outcomes[[model]]
   columns <- c(outcome, predictors)
-  eligible <- data$eligible_logit %in% TRUE & keep %in% TRUE
+  eligible <- data[[population]] %in% TRUE & keep %in% TRUE
   if (model == "B2") {
     eligible <- eligible & data$C %in% TRUE
   }

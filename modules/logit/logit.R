@@ -1,7 +1,7 @@
 # Chapter 3 logits: Models A and B2 (B1 waits for the committee), each as
 # M0 (channel), M1 (+ controls) and M2 (+ travel groups V, S and O), with
 # robust SEs, average marginal effects and likelihood-ratio tests of the
-# travel blocks, plus the S1-S3 sensitivities. Every table goes to one
+# travel blocks, plus the S1-S3 and S5 sensitivities. Every table goes to one
 # workbook in dist/logit_results.
 #
 # Run after index.R has loaded `database` (real estimation needs the user's

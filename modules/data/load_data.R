@@ -58,15 +58,24 @@ load_data <- function() {
     mutate(
       # OP records count only as a valid complete (gc = 1, the code the OP
       # survey sets at its valid-complete ending). This drops a blank gc
-      # (stopped by a quota part-way) and gc = 5 (set after completion,
-      # probably a panel rejection). gc is a character column, so read_sav()
-      # returns "" (not NA) for a blank gc. Other channels do not use gc here:
-      # every finished convenience and mail-online record has gc = 1, and the
-      # longitudinal survey does not set gc = 1 at its normal ending.
+      # (stopped by a quota part-way) and gc = 5 (recoded by Qualtrics after
+      # completion; shared emails and IPs show most are repeat responses).
+      # gc is a character column, so read_sav() returns "" (not NA) for a
+      # blank gc. Other channels do not use gc here: every finished
+      # convenience and mail-online record has gc = 1, and the longitudinal
+      # survey does not set gc = 1 at its normal ending.
       passes_2021_screen = coalesce(
         meta_finished == 1 &
           !(meta_distribution_channel == "opinion_panel" &
             !(trimws(as.character(gc)) %in% "1")),
+        FALSE
+      ),
+      # The finished OP records with gc = 5. They fail the screen above and
+      # are used only by sensitivity S5 (Model A with them put back).
+      logit_gc5_2021 = coalesce(
+        meta_finished == 1 &
+          meta_distribution_channel == "opinion_panel" &
+          trimws(as.character(gc)) %in% "5",
         FALSE
       )
     )

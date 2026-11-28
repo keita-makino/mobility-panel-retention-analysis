@@ -1,7 +1,9 @@
-# One row per sensitivity fit, and their marginal effects stacked.
+# One row per sensitivity fit, and their marginal effects and
+# likelihood-ratio tests stacked.
 get_logit_sensitivity_tables <- function(sensitivities) {
   summary <- list()
   effects <- list()
+  tests <- list()
   for (check in names(sensitivities)) {
     entry <- sensitivities[[check]]
     if (!is.null(entry$status)) {
@@ -29,9 +31,18 @@ get_logit_sensitivity_tables <- function(sensitivities) {
         model = model,
         fit$marginal_effects_pp
       )
+      tests[[length(tests) + 1L]] <- cbind(
+        check = check,
+        model = model,
+        fit$likelihood_ratio_tests
+      )
     }
   }
-  list(summary = do.call(rbind, summary), marginal_effects_pp = do.call(rbind, effects))
+  list(
+    summary = do.call(rbind, summary),
+    marginal_effects_pp = do.call(rbind, effects),
+    likelihood_ratio_tests = do.call(rbind, tests)
+  )
 }
 
 write_logit_results <- function(result, output_path, overwrite = FALSE) {
@@ -60,7 +71,8 @@ write_logit_results <- function(result, output_path, overwrite = FALSE) {
     `Marginal effects (M2)` = stack(function(fit) fit$marginal_effects_pp),
     `LR tests (M2)` = stack(function(fit) fit$likelihood_ratio_tests),
     `Sensitivity fits` = sensitivity$summary,
-    `Sensitivity AMEs` = sensitivity$marginal_effects_pp
+    `Sensitivity AMEs` = sensitivity$marginal_effects_pp,
+    `Sensitivity LR tests` = sensitivity$likelihood_ratio_tests
   )
   wb <- openxlsx::createWorkbook()
   # The formatted table comes first; the plain sheets keep the full numbers.

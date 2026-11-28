@@ -1,6 +1,7 @@
 # Every 2021 record with its 2023 links and status, the recontact
 # disposition and the A3c/A3d exclusions. eligible_logit marks the Chapter 3
-# population; status_2023 is set for that population only.
+# population; status_2023 is set for that population only. eligible_logit_s5
+# adds the gc = 5 records back for sensitivity S5.
 create_logit_panel <- function(df, data) {
   df_panel <- df %>%
     left_join(
@@ -22,6 +23,12 @@ create_logit_panel <- function(df, data) {
         logit_first_time,
         is_ca,
         logit_exclusion
+      ),
+      eligible_logit_s5 = get_logit_eligibility(
+        passes_2021_screen | logit_gc5_2021,
+        logit_first_time,
+        is_ca,
+        logit_exclusion_s5
       )
     ) %>%
     assign_status_2023()
