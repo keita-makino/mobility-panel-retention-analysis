@@ -6,6 +6,8 @@
 # row (grey for |t| < 1.645, green or orange for a positive or negative value
 # beyond it), so the colour follows a value that is edited by hand. Built from
 # the logit result object (modules/logit/logit.R) only; no data are read.
+# Tables 3, 4 and 4a are this sheet for a subset of models and
+# specifications, with the M2 marginal effects in Tables 3 and 4.
 
 LOGIT_TABLE_MODEL_TITLES <- c(
   A = "Model A: returned (all first-timers)",
@@ -65,13 +67,14 @@ get_coefficient_terms <- function(fit) {
   data.frame(key = paste(term, base, sep = " | "), term, variable, level, base)
 }
 
-get_coefficient_table_rows <- function(result) {
+# The rows of the models in `result` and the specifications in `specs`.
+get_coefficient_table_rows <- function(result, specs = c("M0", "M1", "M2")) {
   fits <- result$models
   terms <- unique(do.call(rbind, lapply(fits, get_coefficient_terms)))
   if (anyDuplicated(terms$key)) {
     stop("A coefficient name and base stand for different variables or levels.", call. = FALSE)
   }
-  used <- unique(unlist(lapply(fits, function(fit) lapply(fit$coefficients, `[[`, "term"))))
+  used <- unique(unlist(lapply(fits, function(fit) lapply(fit$coefficients[specs], `[[`, "term"))))
   unlabelled <- setdiff(used, c("(Intercept)", terms$term))
   if (length(unlabelled)) {
     stop(
@@ -132,24 +135,42 @@ get_coefficient_table_rows <- function(result) {
   )
 }
 
-write_logit_coefficient_table <- function(wb, sheet, result) {
+# One sheet for the models in `result$models` and the specifications in
+# `specs` (Tables 3, 4 and 4a pass a subset). With `marginal_effects`, M2 also
+# gets its average marginal effects (percentage points) and their 95%
+# confidence intervals; with `lr_tests`, the likelihood-ratio tests follow
+# the fit rows. The defaults give the all-model sheet.
+write_logit_coefficient_table <- function(
+  wb,
+  sheet,
+  result,
+  specs = c("M0", "M1", "M2"),
+  marginal_effects = FALSE,
+  lr_tests = TRUE,
+  title = "Coefficients (log-odds) and robust t-statistics"
+) {
   fits <- result$models
   models <- names(fits)
-  specs <- c("M0", "M1", "M2")
   m2 <- match("M2", specs)
-  rows <- get_coefficient_table_rows(result)
+  with_ame <- marginal_effects && !is.na(m2)
+  lr_tests <- lr_tests && !is.na(m2)
+  rows <- get_coefficient_table_rows(result, specs)
   # The rows (coefficient and base) each model fills.
   model_keys <- lapply(fits, function(fit) c("(Intercept)", get_coefficient_terms(fit)$key))
 
-  # Columns: variable, level, then a coefficient and a t column for each of
-  # M0-M2 per model, with an empty column between models.
-  width <- 2L * length(specs)
+  # Columns: variable, level, then a coefficient and a t column for each
+  # specification per model (and for M2 with marginal effects, the AME and
+  # its interval), with an empty column between models.
+  spec_widths <- ifelse(with_ame & specs == "M2", 5L, 2L)
+  offsets <- cumsum(c(0L, spec_widths))[seq_along(specs)]
+  width <- sum(spec_widths)
   model_cols <- lapply(seq_along(models), function(i) {
     2L + (i - 1L) * (width + 1L) + seq_len(width)
   })
   names(model_cols) <- models
-  coefficient_col <- function(model, j) model_cols[[model]][2L * j - 1L]
-  t_col <- function(model, j) model_cols[[model]][2L * j]
+  coefficient_col <- function(model, j) model_cols[[model]][offsets[j] + 1L]
+  t_col <- function(model, j) model_cols[[model]][offsets[j] + 2L]
+  ame_cols <- function(model) model_cols[[model]][offsets[m2] + 3:5]
   last_col <- max(unlist(model_cols))
 
   # Body: a block heading before the first row of each block. A cell with a
@@ -182,6 +203,17 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
         if (!is.na(k)) {
           add_number(r, coefficient_col(model, j), get_significant_cell(coefficients$estimate[k], 4))
           add_number(r, t_col(model, j), get_significant_cell(coefficients$robust_t[k], 2))
+        }
+      }
+      # AMEs are in the order of get_coefficient_terms(); none for the intercept.
+      if (with_ame) {
+        ame <- fits[[model]]$marginal_effects_pp
+        k <- match(rows$key[i], get_coefficient_terms(fits[[model]])$key)
+        if (!is.na(k)) {
+          values <- c(ame$estimate[k], ame$conf_low[k], ame$conf_high[k])
+          for (m in 1:3) {
+            add_number(r, ame_cols(model)[m], list(value = round(values[m], 2), format = "0.00"))
+          }
         }
       }
     }
@@ -250,7 +282,8 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
     S = "LR test, travel S removed from M2", O = "LR test, travel O removed from M2"
   )
   lr_rows <- integer()
-  for (comparison in names(lr_labels)) {
+  last_value_row <- r
+  for (comparison in if (lr_tests) names(lr_labels)) {
     r <- r + 1L
     lr_rows <- c(lr_rows, r)
     cells[[length(cells) + 1L]] <- list(row = r, col = 1L, value = lr_labels[[comparison]])
@@ -269,26 +302,51 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
         add_number(r, t_col(model, m2), get_significant_cell(tests$p_value[k], 2))
       }
     }
+    last_value_row <- r
   }
   r <- r + 2L
+  # Notes on what the sheet shows: the LR, B1, events and AME notes depend on
+  # the models and columns in it.
+  returned <- intersect(c("A", "B2"), models)
+  events <- c(
+    if (length(returned)) paste("returned in", paste(returned, collapse = " and ")),
+    if ("B1" %in% models) "consented in B1"
+  )
   notes <- c(
     paste(
       "Coef.: log-odds of the outcome to 4 significant figures;",
       "t: robust (HC0) t-statistic to 2 significant figures."
     ),
-    paste(
-      "Font colour from the t shown: green t >= 1.645, orange t <= -1.645 (p < 0.1, two-sided),",
-      "grey otherwise. LR tests: chi2 (df) in the M2 Coef. column and the p-value in its t column;",
-      "grey = p >= 0.1."
-    ),
+    if (lr_tests) {
+      paste(
+        "Font colour from the t shown: green t >= 1.645, orange t <= -1.645 (p < 0.1, two-sided),",
+        "grey otherwise. LR tests: chi2 (df) in the M2 Coef. column and the p-value in its t column;",
+        "grey = p >= 0.1."
+      )
+    } else {
+      paste(
+        "Font colour of Coef. and t from the t shown: green t >= 1.645, orange t <= -1.645",
+        "(p < 0.1, two-sided), grey otherwise."
+      )
+    },
+    if (with_ame) {
+      paste(
+        "AME: average marginal effect in M2, in percentage points, with its robust 95% confidence",
+        "interval, to 2 decimals: a level against the base, or for income one unit of the log ratio.",
+        "Commute frequency, commute distance and working or studying at home: among those working or",
+        "studying. Working or studying: with those three at their base level."
+      )
+    },
     "M0: channel only; M1: + controls; M2: + travel groups V, S and O. Base category in parentheses.",
-    paste(
-      "B1: convenience and mail-online only, with mail-online as the base channel. OP had no",
-      "consent decision: OP respondents with a panel ID were not shown the email question (and",
-      "are excluded), and the others could not finish without an email, so every OP respondent",
-      "in the population consented."
-    ),
-    "Events (outcome = 1): returned in A and B2, consented in B1.",
+    if ("B1" %in% models) {
+      paste(
+        "B1: convenience and mail-online only, with mail-online as the base channel. OP had no",
+        "consent decision: OP respondents with a panel ID were not shown the email question (and",
+        "are excluded), and the others could not finish without an email, so every OP respondent",
+        "in the population consented."
+      )
+    },
+    paste0("Events (outcome = 1): ", paste(events, collapse = ", "), "."),
     paste(
       "Fit problems: separation = fitted probabilities numerically 0 or 1 (glm's warning).",
       "Estimates are shown as estimated; no variable is dropped and no level merged. A blank",
@@ -301,7 +359,14 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
       "vs zero = 1 - (LL - K) / LL(0), vs constants = 1 - (LL - K + 1) / LL(C);",
       "AIC = -2 LL + 2 K; BIC = -2 LL + K ln(N). One observation per individual."
     ),
-    "Standard errors, confidence intervals and unrounded values are in the Coefficients and Fit sheets."
+    if (with_ame) {
+      paste(
+        "Standard errors, confidence intervals and unrounded values are in the Coefficients,",
+        "Marginal effects (M2) and Fit sheets."
+      )
+    } else {
+      "Standard errors, confidence intervals and unrounded values are in the Coefficients and Fit sheets."
+    }
   )
   note_rows <- r + seq_along(notes) - 1L
   for (i in seq_along(notes)) {
@@ -321,7 +386,7 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   }
   openxlsx::addStyle(
     wb, sheet, value_style(),
-    rows = 4:max(lr_rows), cols = value_cols, gridExpand = TRUE
+    rows = 4:last_value_row, cols = value_cols, gridExpand = TRUE
   )
   for (cell in cells) {
     openxlsx::writeData(wb, sheet, cell$value, startCol = cell$col, startRow = cell$row)
@@ -340,10 +405,7 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
       gridExpand = FALSE
     )
   }
-  openxlsx::writeData(
-    wb, sheet, "Coefficients (log-odds) and robust t-statistics",
-    startCol = 1, startRow = 1
-  )
+  openxlsx::writeData(wb, sheet, title, startCol = 1, startRow = 1)
   openxlsx::writeData(
     wb, sheet, t(c("Variable", "Level")),
     startCol = 1, startRow = 3, colNames = FALSE
@@ -352,9 +414,9 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   openxlsx::addStyle(wb, sheet, bold, rows = 1, cols = 1)
   for (model in models) {
     cols <- model_cols[[model]]
-    title <- LOGIT_TABLE_MODEL_TITLES[[model]]
+    model_title <- LOGIT_TABLE_MODEL_TITLES[[model]]
     fill <- LOGIT_TABLE_MODEL_FILLS[[model]]
-    openxlsx::writeData(wb, sheet, title, startCol = cols[1], startRow = 1)
+    openxlsx::writeData(wb, sheet, model_title, startCol = cols[1], startRow = 1)
     openxlsx::mergeCells(wb, sheet, cols = cols, rows = 1)
     openxlsx::addStyle(
       wb, sheet,
@@ -368,6 +430,14 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
       openxlsx::writeData(
         wb, sheet, t(c("Coef.", "t")),
         startCol = spec_cols[1], startRow = 3, colNames = FALSE
+      )
+    }
+    if (with_ame) {
+      openxlsx::writeData(wb, sheet, "M2 AME (pp)", startCol = ame_cols(model)[1], startRow = 2)
+      openxlsx::mergeCells(wb, sheet, cols = ame_cols(model), rows = 2)
+      openxlsx::writeData(
+        wb, sheet, t(c("AME", "95% low", "95% high")),
+        startCol = ame_cols(model)[1], startRow = 3, colNames = FALSE
       )
     }
   }
@@ -412,12 +482,14 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
         )
       }
     }
-    p_ref <- paste0("$", openxlsx::int2col(t_col(model, m2)), min(lr_rows))
-    openxlsx::conditionalFormatting(wb, sheet,
-      cols = c(coefficient_col(model, m2), t_col(model, m2)), rows = lr_rows,
-      type = "expression", rule = paste0("AND(ISNUMBER(", p_ref, "),", p_ref, ">=0.1)"),
-      style = grey
-    )
+    if (lr_tests) {
+      p_ref <- paste0("$", openxlsx::int2col(t_col(model, m2)), min(lr_rows))
+      openxlsx::conditionalFormatting(wb, sheet,
+        cols = c(coefficient_col(model, m2), t_col(model, m2)), rows = lr_rows,
+        type = "expression", rule = paste0("AND(ISNUMBER(", p_ref, "),", p_ref, ">=0.1)"),
+        style = grey
+      )
+    }
   }
 
   coefficient_cols <- unlist(lapply(models, function(model) {
@@ -425,8 +497,20 @@ write_logit_coefficient_table <- function(wb, sheet, result) {
   }))
   openxlsx::setColWidths(wb, sheet, cols = 1:2, widths = c(40, 26))
   openxlsx::setColWidths(wb, sheet, cols = coefficient_cols, widths = 11)
-  openxlsx::setColWidths(wb, sheet, cols = setdiff(value_cols, coefficient_cols), widths = 7)
+  all_ame_cols <- if (with_ame) unlist(lapply(models, ame_cols)) else integer()
+  openxlsx::setColWidths(wb, sheet, cols = setdiff(value_cols, c(coefficient_cols, all_ame_cols)), widths = 7)
+  if (with_ame) openxlsx::setColWidths(wb, sheet, cols = all_ame_cols, widths = 9)
   openxlsx::setColWidths(wb, sheet, cols = setdiff(3:last_col, value_cols), widths = 2)
   openxlsx::freezePane(wb, sheet, firstActiveRow = 4, firstActiveCol = 3)
-  invisible(list(rows = rows, coefficient_rows = coefficient_rows, model_cols = model_cols))
+  # Where each value sits, for checks.
+  columns <- do.call(rbind, lapply(models, function(model) {
+    do.call(rbind, lapply(seq_along(specs), function(j) {
+      kinds <- c("coefficient", "t", if (with_ame && specs[j] == "M2") c("ame", "conf_low", "conf_high"))
+      data.frame(model, spec = specs[j], kind = kinds, col = model_cols[[model]][offsets[j] + seq_along(kinds)])
+    }))
+  }))
+  invisible(list(
+    rows = rows, coefficient_rows = coefficient_rows, model_cols = model_cols,
+    columns = columns, lr_rows = lr_rows
+  ))
 }

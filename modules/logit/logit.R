@@ -1,8 +1,10 @@
 # Chapter 3 logits: Models A, B1 (convenience and mail-online only) and B2,
 # each as M0 (channel), M1 (+ controls) and M2 (+ travel groups V, S and O),
 # with robust SEs, average marginal effects and likelihood-ratio tests of the
-# travel blocks, plus the S1-S3 and S5 sensitivities. Every table goes to one
-# workbook in dist/logit_results.
+# travel blocks, plus the S1-S3 and S5 sensitivities, Table 2 (2021 travel
+# by presence in the 2023 data, on Model A's sample) and the Table 6 material
+# (results against the predictions). Every table goes to one workbook in
+# dist/logit_results.
 #
 # Run after index.R has loaded `database` (real estimation needs the user's
 # authorization):
@@ -65,8 +67,15 @@ logit_result <- list(
   models = logit_fits,
   sensitivities = logit_sensitivities,
   sample_flow = get_logit_sample_flow(database, logit_fits),
-  missing_rule = logit_fits[[1]]$missing_rule
+  missing_rule = logit_fits[[1]]$missing_rule,
+  travel_comparison = get_travel_comparison_table(
+    database,
+    logit_fits$A$used_rows,
+    logit_travel_groups
+  )
 )
+# Table 6 material: the M2 results against the pre-specified predictions.
+logit_result$predictions <- get_prediction_comparison_table(logit_result)
 
 write_logit_results(logit_result, logit_output_path)
 message("Logit results written: ", logit_output_path)

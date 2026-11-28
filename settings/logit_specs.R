@@ -42,6 +42,15 @@ logit_specs <- list(
       )
     )
   ),
+  # Pre-specified predictions (instructions §4.3 and §5.2) for Table 6: the
+  # sign of every level of a group's measures against the base, and the
+  # model where the association should be stronger. Group O has none, and
+  # neither have the levels in no_prediction_levels.
+  predictions = list(
+    V = list(sign = -1, stronger_in = "B1"),
+    S = list(sign = 1, stronger_in = "B2")
+  ),
+  no_prediction_levels = c("missing", "not_available"),
   # Dummies that only known workers or students can activate.
   worker_only = c(
     "logit_commute_frequency",
