@@ -269,7 +269,7 @@ logit_work_item_display <- function(data, source_data, eligible, sources = logit
     x[is.na(x) & skip] <- FALSE
     x
   })
-  missing_if_not_used <- is.na(logit_monthly_mode_count(as.data.frame(use), modes))
+  missing_if_not_used <- is.na(count_monthly_modes(as.data.frame(use), modes))
   tables[["Mode count"]] <- by_group(list(
     missing = mode_missing,
     e4_hidden_by_design = mode_missing & e4_hidden,
@@ -331,7 +331,7 @@ logit_survey_travel_inventory <- function(data, sources = logit_variable_sources
     if (!has_items(q15) || !length(q15$grid)) next
     blank <- lapply(data[unique(q15$grid)], function(x) {
       s <- trimws(as.character(haven::zap_labels(x)))
-      is.na(s) | s == "" | s == as.character(logit_unanswered_code)
+      is.na(s) | s == "" | s == "-99999"
     })
     item_blank <- blank[[q15$item]]
     grid_blank <- Reduce(`&`, blank)
@@ -348,7 +348,7 @@ logit_survey_travel_inventory <- function(data, sources = logit_variable_sources
   items <- list()
   order_items <- unlist(sources$logit_shopping, use.names = FALSE)
   if (has_items(order_items)) {
-    grid <- logit_order_grid(data, sources$logit_shopping)
+    grid <- get_online_order_grid(data, unlist(sources$logit_shopping, use.names = FALSE))
     items <- grid$items
     result$order_blanks <- c(all_blank = sum(grid$blanks == length(order_items)),
                              some_blank = sum(grid$blanks > 0 & grid$blanks < length(order_items)),
@@ -357,7 +357,7 @@ logit_survey_travel_inventory <- function(data, sources = logit_variable_sources
   }
   distance_items <- unlist(c(sources$logit_commute_distance, sources$logit_weekly_vmt), use.names = FALSE)
   for (name in intersect(distance_items, names(data))) {
-    items[[name]] <- logit_parse_number(data[[name]])
+    items[[name]] <- parse_typed_number(data[[name]])
   }
   if (length(items)) {
     result$typed_numbers <- do.call(rbind, lapply(names(items), function(name) {

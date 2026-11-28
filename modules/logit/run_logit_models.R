@@ -27,7 +27,7 @@ logit_sample_flow <- function(data, fits) {
     used <- fits[[model]]$used_rows
     event <- as.vector(as.logical(haven::zap_labels(data[[outcomes[[model]]]]))) %in% TRUE
     groups <- c(list(Total = rep(TRUE, nrow(data))),
-                setNames(lapply(LOGIT_CHANNELS, function(ch) channel %in% ch), LOGIT_CHANNELS))
+                setNames(lapply(names(LOGIT_CHANNELS), function(ch) channel %in% ch), names(LOGIT_CHANNELS)))
     if (model == "A") {
       groups$Consented <- consent %in% TRUE
       groups$`Not consented` <- consent %in% FALSE

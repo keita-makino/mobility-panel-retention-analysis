@@ -100,18 +100,16 @@ build_database <- function(data) {
   df_common <- df_common %>% select(.database_row, all_of(recoded_columns))
 
   df_logit <- df_logit_panel %>%
-    left_join(df_common, by = ".database_row")
-  # User decision (2026-11-27): a California ZIP without a rent takes the
-  # median ZIP rent of the logit population, so only a missing income band
-  # sets logit_income_missing.
-  logit_rent_fallback <- logit_median_rent(filter(df_logit, eligible_logit %in% TRUE), data$data_rent)
-  message("Logit rent fallback (median monthly ZIP rent of the logit population): ", logit_rent_fallback)
-  df_logit <- df_logit %>%
-    recode_logit_income(data$data_rent, rent_fallback = logit_rent_fallback) %>%
-    recode_logit_survey_travel() %>%
+    left_join(df_common, by = ".database_row") %>%
+    recode_logit_data(data$data_rent) %>%
     select(
       .database_row, meta_response_id, passes_2021_screen, is_ca, zip_status_2021,
-      all_of(recoded_columns), eligible_logit, starts_with("logit_"),
+      all_of(recoded_columns), eligible_logit,
+      logit_email_entered_2021, logit_channel, logit_first_time, logit_exclusion,
+      logit_income, logit_income_missing, logit_vmt_weekly_adj, logit_vmt_weekly_flag,
+      logit_commute_frequency, logit_remote_work, logit_ridehailing, logit_walking,
+      logit_bicycling, logit_weekly_vmt, logit_commute_distance, logit_monthly_modes,
+      logit_transit, logit_shared_mobility, logit_shopping,
       status_2023, status_2023_issue, email_lookup_matched, retained_2023, is_ca_2023, raw_matched_2023,
       raw_reached_2023, gc_pass_2023, ineligible_2023, screened_out_2023, screening_reason_2023,
       attempt_conflict_2023,
