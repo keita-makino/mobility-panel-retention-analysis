@@ -43,7 +43,7 @@ logit_coefficient_terms <- function(fit) {
   data.frame(term = ifelse(is_factor, paste0(variable, level), variable), variable, level, base)
 }
 
-logit_coefficient_table_rows <- function(result, variables) {
+logit_coefficient_table_rows <- function(result) {
   fits <- result$models
   terms <- unique(do.call(rbind, lapply(fits, logit_coefficient_terms)))
   if (anyDuplicated(terms$term)) {
@@ -62,11 +62,12 @@ logit_coefficient_table_rows <- function(result, variables) {
     stop("Coefficients for variables outside the specification.", call. = FALSE)
   }
 
+  zero_fill <- CONFIG$LOGIT_SPECS$zero_fill
   label_of <- function(variable) {
-    parent <- names(LOGIT_ZERO_FILL)[LOGIT_ZERO_FILL == variable]
+    parent <- names(zero_fill)[zero_fill == variable]
     if (length(parent)) return(paste0(label_of(parent), ", missing dummy"))
-    label <- variables[[variable]]$label
-    if (is.null(label)) variable else label
+    definition <- get_variable_definitions_by_names(variable)
+    if (length(definition)) definition[[1]]$label else variable
   }
   dummy <- terms$level %in% "TRUE" & terms$base %in% "FALSE"
   first <- !duplicated(terms$variable)
@@ -86,11 +87,11 @@ logit_coefficient_table_rows <- function(result, variables) {
   )
 }
 
-write_logit_coefficient_table <- function(wb, sheet, result, variables = read_logit_variables()) {
+write_logit_coefficient_table <- function(wb, sheet, result) {
   fits <- result$models
   models <- names(fits)
   specs <- c("M0", "M1", "M2")
-  rows <- logit_coefficient_table_rows(result, variables)
+  rows <- logit_coefficient_table_rows(result)
 
   # Columns: variable, level, then M0-M2 per model with an empty column between models.
   model_cols <- lapply(seq_along(models), function(i) 2L + (i - 1L) * 4L + seq_along(specs))

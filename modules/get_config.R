@@ -4,6 +4,7 @@ get_config <- function() {
   local({
     source("settings/model_specs.R", local = TRUE)
     source("settings/model_specs_hard.R", local = TRUE)
+    source("settings/logit_specs.R", local = TRUE)
     list(
       DATA_2018_UID_PATH = Sys.getenv("DATA_2018_UID_PATH"),
       OLD_DATA_NO_UID_DIR_PATH = Sys.getenv("OLD_DATA_NO_UID_DIR_PATH"),
@@ -15,7 +16,8 @@ get_config <- function() {
       DATA_RENT_PATH = Sys.getenv("DATA_RENT_PATH"),
       VARIABLES = jsonlite::read_json("settings/variables.json"),
       ICLV_SPECS = model_specs,
-      ICLV_SPECS_HARD = model_specs_hard
+      ICLV_SPECS_HARD = model_specs_hard,
+      LOGIT_SPECS = logit_specs
     )
   })
 }

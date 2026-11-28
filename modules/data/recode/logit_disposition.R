@@ -1,3 +1,5 @@
+LOGIT_CHANNELS <- c("OP", "Convenience", "Mail-online")
+
 recode_logit_disposition <- function(panel) {
   panel %>%
     mutate(
@@ -29,6 +31,6 @@ recode_logit_disposition <- function(panel) {
       R = if_else(C %in% TRUE, returned_2023, NA),
       # Model A includes known non-consenters, with a zero return outcome.
       R_all = if_else(C %in% FALSE, FALSE, R),
-      logit_channel = logit_labelled(logit_channel, c("OP", "Convenience", "Mail-online"))
+      logit_channel = logit_labelled(logit_channel, LOGIT_CHANNELS)
     )
 }

@@ -1,13 +1,10 @@
-# Committee rule (2026-11-26): a predictor with under 1% missing among the
-# eligible first-timers drops those cases from every model, so M0, M1 and M2
-# share one sample; 1% or more keeps its "missing" category. A numeric
-# predictor or a factor without a "missing" category always drops its missing
-# cases. Shares use all eligible first-timers, whatever the model or subset.
-# Exception (committee, 2026-11-26): a numeric predictor named here is set to 0
-# when missing and enters with its 0/1 missing dummy, so no case is dropped.
-LOGIT_ZERO_FILL <- c(logit_income = "logit_income_missing")
-
-logit_missing_rule <- function(data, predictors, threshold = 0.01) {
+# Committee rule: a predictor with under 1% missing among the eligible
+# first-timers drops those cases from every model, so M0, M1 and M2 share one
+# sample; 1% or more keeps its "missing" category. A numeric predictor or a
+# factor without a "missing" category always drops its missing cases, except
+# the zero-filled predictors in CONFIG$LOGIT_SPECS$zero_fill. Shares use all
+# eligible first-timers, whatever the model or subset.
+logit_missing_rule <- function(data, predictors, threshold = CONFIG$LOGIT_SPECS$missing_threshold) {
   empty <- data.frame(variable = character(), eligible_n = integer(), n_missing = integer(),
                       percent_missing = numeric(), treatment = character())
   if (!length(predictors)) return(empty)
@@ -19,7 +16,7 @@ logit_missing_rule <- function(data, predictors, threshold = 0.01) {
     share <- if (length(x)) mean(missing) else NA_real_
     treatment <- if (!any(missing)) {
       "none missing"
-    } else if (variable %in% names(LOGIT_ZERO_FILL)) {
+    } else if (variable %in% names(CONFIG$LOGIT_SPECS$zero_fill)) {
       "set to 0 with missing dummy"
     } else if (share < threshold) {
       "drop (under threshold)"
@@ -35,15 +32,17 @@ logit_missing_rule <- function(data, predictors, threshold = 0.01) {
 }
 
 get_logit_estimation_sample <- function(data, model, predictors, keep = rep(TRUE, nrow(data))) {
-  model <- match.arg(model, c("A", "B1", "B2"))
-  outcome <- c(A = "R_all", B1 = "C", B2 = "R")[[model]]
+  outcomes <- CONFIG$LOGIT_SPECS$outcomes
+  model <- match.arg(model, names(outcomes))
+  outcome <- outcomes[[model]]
   columns <- c(outcome, predictors)
   eligible <- logit_eligible_rows(data) & keep %in% TRUE
   if (model == "B2") eligible <- eligible & data$C %in% TRUE
 
   missing_rule <- logit_missing_rule(data, predictors)
   drop_missing <- missing_rule$variable[missing_rule$treatment == "drop (under threshold)"]
-  zero_fill <- LOGIT_ZERO_FILL[names(LOGIT_ZERO_FILL) %in% predictors]
+  zero_fill <- CONFIG$LOGIT_SPECS$zero_fill
+  zero_fill <- zero_fill[names(zero_fill) %in% predictors]
   if (any(!zero_fill %in% predictors)) {
     stop("Add the missing dummy for: ", paste(names(zero_fill)[!zero_fill %in% predictors], collapse = ", "),
          call. = FALSE)
@@ -74,11 +73,16 @@ get_logit_estimation_sample <- function(data, model, predictors, keep = rep(TRUE
   if (!setequal(unique(sample[[outcome]]), c(FALSE, TRUE))) {
     stop("Model ", model, " needs both outcome levels in its common estimation sample.", call. = FALSE)
   }
-  reference_levels <- c(logit_channel = "OP", iv_age = "35-54", iv_education = "Bachelor",
-                        logit_transit = "less_than_monthly",
-                        setNames(logit_work_references, paste0("logit_", names(logit_work_references))))
-  for (name in intersect(names(reference_levels), predictors)) {
-    reference <- reference_levels[[name]]
+  # Base categories come from settings/variables.json: `base` is a code, and
+  # the factor levels are the value labels of the database column.
+  for (name in predictors) {
+    definition <- get_variable_definitions_by_names(name)
+    base <- if (length(definition)) definition[[1]]$base
+    if (is.null(base) || !is.factor(sample[[name]])) next
+    labels <- attr(data[[name]], "labels", exact = TRUE)
+    # A recoded factor (the pooled channel in S3) keeps its own level order.
+    if (is.null(labels)) next
+    reference <- names(labels)[labels == base]
     if (!reference %in% sample[[name]]) {
       stop("Model ", model, " has no ", reference, " observations for ", name,
            " in its common estimation sample.", call. = FALSE)
@@ -155,7 +159,7 @@ logit_marginal_effects <- function(fit, covariance) {
   for (variable in predictors) {
     if (is.factor(data[[variable]])) {
       population <- data
-      work_terms <- paste0("logit_", names(logit_work_references))
+      work_terms <- CONFIG$LOGIT_SPECS$worker_only
       if ("iv_working_or_studying" %in% predictors && variable %in% work_terms) {
         population <- data[data$iv_working_or_studying == "Working or studying", , drop = FALSE]
       }
@@ -198,9 +202,8 @@ logit_likelihood_ratio <- function(full, reduced, comparison) {
   data.frame(comparison, statistic, df, p_value = stats::pchisq(statistic, df, lower.tail = FALSE))
 }
 
-# B1 waits for the committee (2026-11-26), so the default fits A and B2 only.
-fit_logit_models <- function(data, controls, travel_groups, models = c("A", "B2")) {
-  if (!length(models) || anyDuplicated(models) || any(!models %in% c("A", "B1", "B2"))) {
+fit_logit_models <- function(data, controls, travel_groups, models = CONFIG$LOGIT_SPECS$models) {
+  if (!length(models) || anyDuplicated(models) || any(!models %in% names(CONFIG$LOGIT_SPECS$outcomes))) {
     stop("models must be a subset of A, B1 and B2.", call. = FALSE)
   }
   if (!is.list(travel_groups) || length(travel_groups) != 3L || !setequal(names(travel_groups), c("V", "S", "O")) ||
@@ -209,7 +212,7 @@ fit_logit_models <- function(data, controls, travel_groups, models = c("A", "B2"
   }
   if (!length(controls)) stop("Specify the agreed control variables.", call. = FALSE)
 
-  channel <- "logit_channel"
+  channel <- CONFIG$LOGIT_SPECS$variables$channel
   travel <- unlist(travel_groups, use.names = FALSE)
   predictors <- c(channel, controls, travel)
   if (anyDuplicated(predictors)) stop("Each predictor must occur in exactly one block.", call. = FALSE)

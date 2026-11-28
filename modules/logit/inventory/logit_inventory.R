@@ -1,18 +1,25 @@
-read_logit_variables <- function() {
-  source("settings/logit_variables.R", local = TRUE, encoding = "UTF-8")$value
-}
-
-logit_variable_catalogue <- function(variables = read_logit_variables()) {
+# The model block of a predictor comes from CONFIG$LOGIT_SPECS; other
+# entries keep their inventory group.
+logit_variable_catalogue <- function(variables = LOGIT_INVENTORY_VARIABLES) {
+  specs <- CONFIG$LOGIT_SPECS$variables
+  blocks <- c(
+    setNames("channel", specs$channel),
+    setNames(rep("control", length(specs$controls)), specs$controls),
+    unlist(lapply(names(specs$travel), function(group) {
+      setNames(rep(group, length(specs$travel[[group]])), specs$travel[[group]])
+    }))
+  )
   rows <- lapply(names(variables), function(name) {
     spec <- variables[[name]]
+    group <- if (name %in% names(blocks)) blocks[[name]] else spec$group
     data.frame(variable = name, source = I(list(spec$source)), question = spec$question,
-               scale = spec$scale, coding = spec$coding, group = spec$group,
+               scale = spec$scale, coding = spec$coding, group = group,
                notes = if (is.null(spec$notes)) "" else spec$notes)
   })
   do.call(rbind, rows)
 }
 
-logit_variable_sources <- function(catalogue = read_logit_variables()) {
+logit_variable_sources <- function(catalogue = LOGIT_INVENTORY_VARIABLES) {
   if (!is.data.frame(catalogue)) return(lapply(catalogue, `[[`, "source"))
   setNames(as.list(catalogue$source), catalogue$variable)
 }
@@ -66,7 +73,7 @@ logit_inventory <- function(
       eligible <- eligible & data$C %in% TRUE
     }
     x <- logit_predictor(data[[variable]][eligible], variable)
-    if (variable %in% paste0("logit_", names(logit_work_references))) {
+    if (variable %in% CONFIG$LOGIT_SPECS$worker_only) {
       status <- logit_predictor(data$iv_working_or_studying[eligible], "iv_working_or_studying")
       x <- as.character(x)
       x[status == "Neither working nor studying"] <- "not_working_or_studying"

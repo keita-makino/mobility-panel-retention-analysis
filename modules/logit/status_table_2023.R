@@ -9,8 +9,6 @@
 #   result <- status_table_2023(database)
 #   write_status_table_2023(result, template_path, output_path)
 
-STATUS_TABLE_CHANNELS <- c("OP", "Convenience", "Mail-online")
-
 # Chapter figures (Table 3.1, as summarized in the committee instructions §3.1).
 status_table_chapter_figures <- function() {
   figures <- rbind(
@@ -19,7 +17,7 @@ status_table_chapter_figures <- function() {
     B3 = c(1751, 156, 726, 2633),
     C7 = c(300, 37, 193, 530)
   )
-  colnames(figures) <- c(STATUS_TABLE_CHANNELS, "Total")
+  colnames(figures) <- c(LOGIT_CHANNELS, "Total")
   figures
 }
 
@@ -80,7 +78,7 @@ status_table_2023 <- function(database, chapter_figures = status_table_chapter_f
   ) %>%
     filter(first_time)
 
-  if (any(!d$channel %in% STATUS_TABLE_CHANNELS)) {
+  if (any(!d$channel %in% LOGIT_CHANNELS)) {
     stop("Unexpected first-time channel in the database.", call. = FALSE)
   }
   if (any(!d$zip_status %in% c("CA", "Outside CA", "Unknown"))) {
@@ -129,10 +127,10 @@ status_table_2023 <- function(database, chapter_figures = status_table_chapter_f
   )
 
   count_row <- function(mask) {
-    n <- vapply(STATUS_TABLE_CHANNELS, function(ch) sum(mask & d$channel == ch), numeric(1))
+    n <- vapply(LOGIT_CHANNELS, function(ch) sum(mask & d$channel == ch), numeric(1))
     c(n, Total = sum(n))
   }
-  counts <- t(vapply(rows, count_row, numeric(length(STATUS_TABLE_CHANNELS) + 1)))
+  counts <- t(vapply(rows, count_row, numeric(length(LOGIT_CHANNELS) + 1)))
   value <- function(r) counts[r, ]
 
   checks <- rbind(
@@ -170,7 +168,7 @@ status_table_2023 <- function(database, chapter_figures = status_table_chapter_f
   rt_gc_blank <- rt_mismatch & d$raw_matched %in% TRUE & d$raw_reached %in% TRUE & is.na(d$gc_pass)
   rt_other_mismatch <- rt_mismatch & !rt_gc_blank
   by_channel <- function(mask) {
-    n <- vapply(STATUS_TABLE_CHANNELS, function(ch) sum(mask & d$channel == ch), numeric(1))
+    n <- vapply(LOGIT_CHANNELS, function(ch) sum(mask & d$channel == ch), numeric(1))
     paste(sprintf("%s %d", names(n)[n > 0], n[n > 0]), collapse = ", ")
   }
   rt_residence_unknown <- rows$C7 & is.na(d$ca_2023)
@@ -287,7 +285,7 @@ write_status_table_2023 <- function(
     r
   }
 
-  count_cols <- STATUS_TABLE_CHANNELS
+  count_cols <- LOGIT_CHANNELS
   changed_prefilled <- list()
   for (i in seq_len(nrow(result$table))) {
     label <- result$table$row[i]

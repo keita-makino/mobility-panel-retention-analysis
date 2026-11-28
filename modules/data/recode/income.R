@@ -83,7 +83,7 @@ recode_logit_income <- function(df, rent_by_zip, rent_fallback = NULL) {
         household_income_midpoint(b08_hh_income), .logit_rent
       ),
       # Committee (2026-11-26): the models set a missing income to 0 and add
-      # this 0/1 dummy (see LOGIT_ZERO_FILL); logit_income itself stays NA.
+      # this 0/1 dummy (CONFIG$LOGIT_SPECS$zero_fill); logit_income itself stays NA.
       logit_income_missing = !is.finite(logit_income)
     ) %>%
     select(-.logit_rent)

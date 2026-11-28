@@ -1,23 +1,19 @@
 # Entry point for the Chapter 3 logits: Models A and B2 (B1 waits for the
-# committee). Reads the predictor blocks from settings/logit_variables.R, fits
+# committee). Reads the predictor blocks from settings/logit_specs.R, fits
 # M0-M2 with robust SEs, average marginal effects and likelihood-ratio tests,
 # runs the S1-S3 sensitivities and writes every table to one workbook.
 #
 # Usage (real estimation needs the user's authorization):
 #   result <- run_logit_models(database)
 
-LOGIT_CHANNELS <- c("OP", "Convenience", "Mail-online")
-
-# Controls and travel groups V, S and O by the `group` field. A zero-filled
-# predictor is followed by its missing dummy (see LOGIT_ZERO_FILL).
-logit_model_predictors <- function(variables = read_logit_variables()) {
-  groups <- vapply(variables, function(spec) spec$group, character(1))
-  controls <- names(groups)[groups == "control"]
-  for (variable in intersect(names(LOGIT_ZERO_FILL), controls)) {
-    controls <- append(controls, unname(LOGIT_ZERO_FILL[[variable]]), after = match(variable, controls))
+# Controls and travel groups V, S and O from CONFIG$LOGIT_SPECS. A
+# zero-filled predictor is followed by its missing dummy.
+logit_model_predictors <- function(specs = CONFIG$LOGIT_SPECS) {
+  controls <- specs$variables$controls
+  for (variable in intersect(names(specs$zero_fill), controls)) {
+    controls <- append(controls, unname(specs$zero_fill[[variable]]), after = match(variable, controls))
   }
-  travel_groups <- lapply(c(V = "V", S = "S", O = "O"), function(group) names(groups)[groups == group])
-  list(controls = controls, travel_groups = travel_groups)
+  list(controls = controls, travel_groups = specs$variables$travel)
 }
 
 # Eligible respondents, those dropped for missing values, and the estimation
@@ -25,7 +21,7 @@ logit_model_predictors <- function(variables = read_logit_variables()) {
 logit_sample_flow <- function(data, fits) {
   channel <- as.character(logit_factor(data$logit_channel))
   consent <- as.vector(as.logical(haven::zap_labels(data$C)))
-  outcomes <- c(A = "R_all", B1 = "C", B2 = "R")
+  outcomes <- CONFIG$LOGIT_SPECS$outcomes
   rows <- lapply(names(fits), function(model) {
     eligible <- fits[[model]]$eligible_rows
     used <- fits[[model]]$used_rows
@@ -70,7 +66,7 @@ logit_sensitivity_tables <- function(sensitivities) {
   list(summary = do.call(rbind, summary), marginal_effects_pp = do.call(rbind, effects))
 }
 
-write_logit_results <- function(result, output_path, overwrite = FALSE, variables = read_logit_variables()) {
+write_logit_results <- function(result, output_path, overwrite = FALSE) {
   if (file.exists(output_path) && !overwrite) {
     stop("Output workbook exists. Set overwrite = TRUE to replace it.", call. = FALSE)
   }
@@ -95,7 +91,7 @@ write_logit_results <- function(result, output_path, overwrite = FALSE, variable
   )
   wb <- openxlsx::createWorkbook()
   # The formatted table comes first; the plain sheets keep the full numbers.
-  write_logit_coefficient_table(wb, "Coefficients (table)", result, variables)
+  write_logit_coefficient_table(wb, "Coefficients (table)", result)
   for (name in names(sheets)) {
     openxlsx::addWorksheet(wb, name)
     if (!is.null(sheets[[name]])) openxlsx::writeData(wb, name, sheets[[name]])
@@ -110,12 +106,11 @@ run_logit_models <- function(
   output_path = file.path("dist", "logit_results",
                           paste0(format(Sys.time(), "%Y-%m-%d_%H-%M-%S"), "_logit_results.xlsx")),
   overwrite = FALSE,
-  models = c("A", "B2"),
-  variables = read_logit_variables()
+  models = CONFIG$LOGIT_SPECS$models
 ) {
-  spec <- logit_model_predictors(variables)
+  spec <- logit_model_predictors()
   specification <- data.frame(
-    variable = c("logit_channel", spec$controls, unlist(spec$travel_groups, use.names = FALSE)),
+    variable = c(CONFIG$LOGIT_SPECS$variables$channel, spec$controls, unlist(spec$travel_groups, use.names = FALSE)),
     block = c("channel (M0)", rep("controls (M1)", length(spec$controls)),
               paste0("travel ", rep(names(spec$travel_groups), lengths(spec$travel_groups)), " (M2)"))
   )
@@ -128,7 +123,7 @@ run_logit_models <- function(
     sample_flow = logit_sample_flow(data, fits),
     missing_rule = fits[[1]]$missing_rule
   )
-  write_logit_results(result, output_path, overwrite, variables)
+  write_logit_results(result, output_path, overwrite)
   message("Logit results written: ", output_path)
   invisible(result)
 }

@@ -3,7 +3,7 @@
 # (A). S4 (delivered invitations only) was dropped because there are no
 # bounce records (committee, 2026-11-26).
 fit_logit_sensitivities <- function(data, controls, travel_groups) {
-  channel <- "logit_channel"
+  channel <- CONFIG$LOGIT_SPECS$variables$channel
   travel <- unlist(travel_groups, use.names = FALSE)
   predictors <- c(channel, controls, travel)
 

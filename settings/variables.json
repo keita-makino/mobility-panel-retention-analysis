@@ -410,5 +410,156 @@
       "1": "Attrition",
       "2": "Retention"
     }
+  },
+  {
+    "id": "logit_channel",
+    "label": "Recruitment channel",
+    "type": "categorical",
+    "base": 1,
+    "levels": {
+      "1": "OP",
+      "2": "Convenience",
+      "3": "Mail-online"
+    }
+  },
+  {
+    "id": "logit_income",
+    "label": "Income relative to rent (log)",
+    "type": "numeric"
+  },
+  {
+    "id": "logit_weekly_vmt",
+    "label": "Weekly vehicle miles",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "none",
+      "2": "tertile_1",
+      "3": "tertile_2",
+      "4": "tertile_3",
+      "5": "missing"
+    }
+  },
+  {
+    "id": "logit_commute_frequency",
+    "label": "Commute frequency",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "less_than_weekly",
+      "2": "1_to_2_days",
+      "3": "3_plus_days",
+      "4": "missing"
+    }
+  },
+  {
+    "id": "logit_commute_distance",
+    "label": "Commute distance",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "tertile_1",
+      "2": "tertile_2",
+      "3": "tertile_3",
+      "4": "missing"
+    }
+  },
+  {
+    "id": "logit_monthly_modes",
+    "label": "Modes used monthly",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "0_to_1",
+      "2": "2",
+      "3": "3_plus",
+      "4": "missing"
+    }
+  },
+  {
+    "id": "logit_transit",
+    "label": "Leisure bus or rail use",
+    "type": "categorical",
+    "base": 1,
+    "levels": {
+      "1": "less_than_monthly",
+      "2": "not_available",
+      "3": "monthly",
+      "4": "weekly_or_more",
+      "5": "missing"
+    }
+  },
+  {
+    "id": "logit_ridehailing",
+    "label": "Ridehailing use",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "never",
+      "2": "not_last_30_days",
+      "3": "last_30_days",
+      "4": "missing"
+    }
+  },
+  {
+    "id": "logit_shared_mobility",
+    "label": "Bikeshare or shared scooter use",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "never",
+      "2": "not_last_30_days",
+      "3": "last_30_days",
+      "4": "missing"
+    }
+  },
+  {
+    "id": "logit_remote_work",
+    "label": "Working or studying at home",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "less_than_weekly",
+      "2": "1_to_2_days",
+      "3": "3_plus_days",
+      "4": "missing"
+    }
+  },
+  {
+    "id": "logit_shopping",
+    "label": "Monthly online orders",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "none",
+      "2": "lower_frequency",
+      "3": "middle_frequency",
+      "4": "higher_frequency",
+      "5": "missing"
+    }
+  },
+  {
+    "id": "logit_walking",
+    "label": "Leisure walking days",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "none",
+      "2": "1_to_2_days",
+      "3": "3_plus_days",
+      "4": "missing"
+    }
+  },
+  {
+    "id": "logit_bicycling",
+    "label": "Leisure bicycling days",
+    "type": "ordinal",
+    "base": 1,
+    "levels": {
+      "1": "none",
+      "2": "1_to_2_days",
+      "3": "3_plus_days",
+      "4": "missing"
+    }
   }
 ]
