@@ -20,7 +20,7 @@ parse_typed_number <- function(x) {
   value <- rep(NA_real_, length(s))
   value[numeric_input] <- as.numeric(s[numeric_input])
 
-  s <- chartr("–—", "--", enc2utf8(s))
+  s <- chartr("\u2013\u2014", "--", enc2utf8(s))
   range_pattern <- paste0("^(", number, ")\\s*-\\s*(", number, ")$")
   ranges <- grepl(range_pattern, s, perl = TRUE)
   lo <- as.numeric(sub(range_pattern, "\\1", s[ranges], perl = TRUE))

@@ -50,7 +50,7 @@ build_database <- function(data) {
   # at each stage.
   df_completed <- df_with_zip %>%
     filter(passes_2021_screen) %>%
-    select(-passes_2021_screen, -logit_gc5_2021)
+    select(-passes_2021_screen, -logit_gc5_2021, -logit_gc_blank_2021)
   output_irregular_longitudinal_recode(df_completed)
   df_ca <- df_completed %>% filter(is_ca)
   message("1. after CA filter:  ", nrow(df_ca))

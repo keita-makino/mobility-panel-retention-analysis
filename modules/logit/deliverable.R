@@ -19,9 +19,9 @@ local({
     )
   }
   commit <- system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE)
-  template <- file.path(".reference", "Ch3_status_table_template_2026-11-28.xlsx")
+  template <- file.path(".reference", "Ch3_status_table_template_2026-11-30.xlsx")
   if (!file.exists(template)) {
-    stop("The Table 1 template copy with rows A3c and A3d is missing.", call. = FALSE)
+    stop("The Table 1 template copy with the added rows (A3c-A3f, D1-D9, K5-K7) is missing.", call. = FALSE)
   }
   started <- format(Sys.time(), "%Y-%m-%d_%H-%M-%S")
   out_dir <- file.path("dist", "deliverable", started)
@@ -84,7 +84,8 @@ local({
       "Files",
       paste(
         "- table1_status_table.xlsx: Table 1, the disposition flow of first-time respondents by",
-        "channel (the committee's status table template with rows A3c and A3d added).",
+        "channel, carried to the estimation samples (the committee's status table template with",
+        "rows A3c-A3f, D1-D9 and K5-K7 added).",
         "table1_status_table.rds holds the same result as an R object."
       ),
       paste(

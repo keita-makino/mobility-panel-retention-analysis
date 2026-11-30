@@ -7,6 +7,7 @@ select_logit_columns <- function(df, recoded_columns) {
       meta_response_id,
       passes_2021_screen,
       logit_gc5_2021,
+      logit_gc_blank_2021,
       is_ca,
       zip_status_2021,
       all_of(recoded_columns),

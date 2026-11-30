@@ -77,6 +77,14 @@ load_data <- function() {
           meta_distribution_channel == "opinion_panel" &
           trimws(as.character(gc)) %in% "5",
         FALSE
+      ),
+      # The finished OP records with a blank gc (stopped by a quota part-way).
+      # They fail the screen above; Table 1 gives them their own row.
+      logit_gc_blank_2021 = coalesce(
+        meta_finished == 1 &
+          meta_distribution_channel == "opinion_panel" &
+          trimws(as.character(gc)) %in% "",
+        FALSE
       )
     )
 

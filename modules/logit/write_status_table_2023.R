@@ -1,30 +1,54 @@
 # Writes the counts and notes of create_status_table_2023() into a copy of
-# the committee's template with two rows labelled A3c and A3d (column A)
-# below A3b. It also writes the text the template lacks for those rows, the
-# Total formula of every row it fills and the K1-K4 formulas, all found by
-# row label, so they are right wherever the rows sit.
+# the committee's template with rows labelled (column A) A3c-A3f below A3b,
+# D and D1-D9 below C7a, and K5-K7 below K4. It also writes the text the
+# template lacks for those rows and for A3a and A3b, the Total formula of
+# every row it fills and the K1-K7 formulas, all found by row label, so they
+# are right wherever the rows sit.
 
-# Column B (status) of the added rows and column C (arithmetic) of A4.
+# Column B (status) and column C (arithmetic) text written over the template.
 get_status_table_added_text <- function() {
   list(
     status = c(
+      A3a = "\u2212 not finished, or OP with gc other than 1, 5 or blank",
+      A3b = "\u2212 2021 residence unknown",
       A3c = "\u2212 OP respondent with a panel PID (not shown the recontact email question)",
-      A3d = "\u2212 answered 2023 under another ID (2023 duplicate or email match)"
+      A3d = "\u2212 answered 2023 under another ID (2023 duplicate or email match)",
+      A3e = "\u2212 OP with no gc (stopped by a quota part-way)",
+      A3f = "\u2212 OP recoded as gc = 5 after fielding",
+      D = "Estimation samples (Tables 3\u20135), within A4",
+      D1 = "Model A: eligible",
+      D2 = "\u2212 dropped for a missing predictor",
+      D3 = "= Model A estimation sample",
+      D4 = "Model B1: eligible (convenience and mail-online)",
+      D5 = "\u2212 dropped for a missing predictor",
+      D6 = "= Model B1 estimation sample",
+      D7 = "Model B2: eligible (consented)",
+      D8 = "\u2212 dropped for a missing predictor",
+      D9 = "= Model B2 estimation sample"
     ),
     arithmetic = c(
-      A4 = "A1 \u2212 A2 \u2212 A3a \u2212 A3b \u2212 A3c \u2212 A3d"
+      A4 = "A1 \u2212 A2 \u2212 A3a \u2212 A3b \u2212 A3c \u2212 A3d \u2212 A3e \u2212 A3f",
+      D1 = "= A4",
+      D3 = "D1 \u2212 D2",
+      D4 = "A4, convenience and mail-online",
+      D6 = "D4 \u2212 D5",
+      D7 = "= B3",
+      D9 = "D7 \u2212 D8"
     )
   )
 }
 
-# Row identities K1-K4: the first row minus the others (as in
+# Row identities K1-K7: the first row minus the others (as in
 # create_status_table_2023()).
 get_status_table_identities <- function() {
   list(
-    K1 = c("A1", "A2", "A3a", "A3b", "A3c", "A3d", "A4"),
+    K1 = c("A1", "A2", "A3a", "A3b", "A3c", "A3d", "A3e", "A3f", "A4"),
     K2 = c("A4", "B1", "B2", "B3"),
     K3 = c("B3", "C1", "C2"),
-    K4 = c("C2", "C3", "C4a", "C4b", "C4c", "C5", "C6", "C7")
+    K4 = c("C2", "C3", "C4a", "C4b", "C4c", "C5", "C6", "C7"),
+    K5 = c("D1", "D2", "D3"),
+    K6 = c("D4", "D5", "D6"),
+    K7 = c("D7", "D8", "D9")
   )
 }
 

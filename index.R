@@ -59,6 +59,7 @@ main <- function(overwrite_data = FALSE) {
     "logit_exclusion",
     "logit_income_missing",
     "logit_gc5_2021",
+    "logit_gc_blank_2021",
     "eligible_logit_s5",
     "logit_exclusion_s5"
   )
