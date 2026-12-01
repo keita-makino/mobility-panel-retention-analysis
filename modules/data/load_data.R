@@ -100,6 +100,7 @@ load_data <- function() {
     col_types = cols(ResponseId = col_character(), zip = col_character())
   )
   data_logit_email <- load_logit_email_2021(CONFIG$DATA_ZIP_PATH)
+  data_longitudinal_email <- load_longitudinal_email_2021(CONFIG$DATA_ZIP_PATH)
 
   data_rent <- read_csv(CONFIG$DATA_RENT_PATH, col_types = cols(B25064_001E = col_character())) %>%
     select(
@@ -127,6 +128,7 @@ load_data <- function() {
       data_zip = data_zip,
       data_logit_email = data_logit_email$entered,
       data_logit_email_text = data_logit_email$text,
+      data_longitudinal_email_text = data_longitudinal_email$text,
       data_rent = data_rent
     )
   )

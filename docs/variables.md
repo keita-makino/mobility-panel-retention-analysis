@@ -14,7 +14,7 @@ These variables are always included in the model regardless of stepwise selectio
 
 | ID                | Label                 | Type        | Base              | Levels                                                                 |
 | ----------------- | --------------------- | ----------- | ----------------- | ---------------------------------------------------------------------- |
-| `iv_age`          | Age group             | Ordinal     | 2 (35–54)         | 1 = 18–34, 2 = 35–54, 3 = 55+                                          |
+| `iv_age`          | Age group             | Ordinal     | 2 (35-54)         | 1 = 18-34, 2 = 35-54, 3 = 55+                                          |
 | `iv_gender`       | Gender                | Categorical | 1 (Women)         | 1 = Women, 2 = Non-women                                               |
 | `iv_income`       | Adjusted income level | Numeric     | —                 | —                                                                      |
 | `iv_education`    | Education             | Ordinal     | 2 (Bachelor's)    | 1 = Less than Bachelor's, 2 = Bachelor's, 3 = Graduate or Professional |
@@ -25,20 +25,20 @@ These variables are always included in the model regardless of stepwise selectio
 
 These variables enter the model through stepwise selection and are also used as interaction terms (interacted with `iv_distribution`).
 
-| ID                               | Label                                  | Type        | Base              | Levels                                                                             | Source field(s)                                        |
-| -------------------------------- | -------------------------------------- | ----------- | ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `iv_neighborhood`                | Neighborhood                           | Ordinal     | 1 (Urban)         | 1 = Urban, 2 = Suburban, 3 = Rural/Town                                            | —                                                      |
-| `iv_working_or_studying`         | Working or studying                    | Categorical | 1 (Neither)       | 1 = Neither working nor studying, 2 = Working or studying                         | 2021 employment and student-status fields              |
-| `iv_commute_frequency`           | Commute frequency                      | Numeric     | —                 | —                                                                                  | —                                                      |
-| `iv_remote_work_frequency`       | Remote work frequency                  | Numeric     | —                 | —                                                                                  | —                                                      |
-| `iv_ldt`                         | Long-distance trips (logged)           | Ordinal     | 1 (None)          | 1 = None, 2 = 6 trips or less, 3 = More than 6 trips                               | `e11a_ldt_leisure_{car,air,other}_2021` (sum)          |
-| `iv_ridehailing`                 | Ridehailing use (logged)               | Ordinal     | 1 (Never)         | 1 = Never, 2 = Not in the last 30 days, 3 = In the last 30 days                    | `e07b_freq_ridehailing`, `e07b_freq_ridehailing_trips` |
-| `iv_leisure_bus`                 | Bus use for leisure                    | Ordinal     | 2 (Available)     | 1 = Not Available, 2 = Available, 3 = Used                                         | —                                                      |
-| `iv_leisure_rail`                | Rail use for leisure                   | Ordinal     | 2 (Available)     | 1 = Not Available, 2 = Available, 3 = Used                                         | —                                                      |
-| `iv_walk_days`                   | Walking days (logged)                  | Ordinal     | 1 (No)            | 1 = No, 2 = Yes                                                                    | `e15b_walk_exercise_days_week` (>0 → Yes)              |
-| `iv_bike_days`                   | Biking days (logged)                   | Ordinal     | 1 (No)            | 1 = No, 2 = Yes                                                                    | `e15d_bike_exercise_days_week` (>0 → Yes)              |
-| `iv_online_shopping_non_grocery` | Online shopping — non-grocery (logged) | Ordinal     | 1 (None)          | 1 = None, 2 = 4 times or less, 3 = More than 4 times                               | `f01a_freq_online_non_grocery_home_2021`               |
-| `iv_online_shopping_grocery`     | Online shopping — grocery (logged)     | Ordinal     | 1 (None)          | 1 = None, 2 = 4 times or less, 3 = More than 4 times                               | `f01f_freq_online_grocery_home_2021`                   |
+| ID                               | Label                                  | Type        | Base          | Levels                                                          | Source field(s)                                        |
+| -------------------------------- | -------------------------------------- | ----------- | ------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
+| `iv_neighborhood`                | Neighborhood                           | Ordinal     | 1 (Urban)     | 1 = Urban, 2 = Suburban, 3 = Rural/Town                         | —                                                      |
+| `iv_working_or_studying`         | Working or studying                    | Categorical | 1 (Neither)   | 1 = Neither working nor studying, 2 = Working or studying       | 2021 employment and student-status fields              |
+| `iv_commute_frequency`           | Commute frequency                      | Numeric     | —             | —                                                               | —                                                      |
+| `iv_remote_work_frequency`       | Remote work frequency                  | Numeric     | —             | —                                                               | —                                                      |
+| `iv_ldt`                         | Long-distance trips (logged)           | Ordinal     | 1 (None)      | 1 = None, 2 = 6 trips or less, 3 = More than 6 trips            | `e11a_ldt_leisure_{car,air,other}_2021` (sum)          |
+| `iv_ridehailing`                 | Ridehailing use (logged)               | Ordinal     | 1 (Never)     | 1 = Never, 2 = Not in the last 30 days, 3 = In the last 30 days | `e07b_freq_ridehailing`, `e07b_freq_ridehailing_trips` |
+| `iv_leisure_bus`                 | Bus use for leisure                    | Ordinal     | 2 (Available) | 1 = Not Available, 2 = Available, 3 = Used                      | —                                                      |
+| `iv_leisure_rail`                | Rail use for leisure                   | Ordinal     | 2 (Available) | 1 = Not Available, 2 = Available, 3 = Used                      | —                                                      |
+| `iv_walk_days`                   | Walking days (logged)                  | Ordinal     | 1 (No)        | 1 = No, 2 = Yes                                                 | `e15b_walk_exercise_days_week` (>0 → Yes)              |
+| `iv_bike_days`                   | Biking days (logged)                   | Ordinal     | 1 (No)        | 1 = No, 2 = Yes                                                 | `e15d_bike_exercise_days_week` (>0 → Yes)              |
+| `iv_online_shopping_non_grocery` | Online shopping — non-grocery (logged) | Ordinal     | 1 (None)      | 1 = None, 2 = 4 times or less, 3 = More than 4 times            | `f01a_freq_online_non_grocery_home_2021`               |
+| `iv_online_shopping_grocery`     | Online shopping — grocery (logged)     | Ordinal     | 1 (None)      | 1 = None, 2 = 4 times or less, 3 = More than 4 times            | `f01f_freq_online_grocery_home_2021`                   |
 
 ## Attitude Indicators
 

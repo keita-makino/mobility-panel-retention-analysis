@@ -64,6 +64,23 @@ build_database <- function(data) {
   ]
   df_ca <- df_ca %>% filter(!.database_row %in% a3d_rows)
   message("1b. after A3d exclusion: ", nrow(df_ca))
+
+  # The same for longitudinal respondents (row 3 of the Chapter 3 flow
+  # table): the A3d rule of flag_flow_exclusions(), which leaves out its
+  # kept-side part for them (the team's 2023 dedup keeps the earlier
+  # response, and the longitudinal survey launched first).
+  df_flow_panel <- df_logit_panel %>%
+    flag_flow_exclusions(
+      data$data_2023,
+      data$data_2023_all,
+      bind_rows(data$data_logit_email_text, data$data_longitudinal_email_text)
+    )
+  longitudinal_a3d_rows <- df_flow_panel$.database_row[
+    df_flow_panel$meta_distribution_channel %in% "longitudinal" &
+      df_flow_panel$flow_exclusion %in% c("2023 duplicate", "2023 email match")
+  ]
+  df_ca <- df_ca %>% filter(!.database_row %in% longitudinal_a3d_rows)
+  message("1c. after longitudinal A3d exclusion: ", nrow(df_ca))
   save_stage(df_ca, "01_after_ca_filter")
 
   # Determine the analytical sample before sample-dependent recoding.
