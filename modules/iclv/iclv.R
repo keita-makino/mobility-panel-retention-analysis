@@ -1,5 +1,5 @@
-output_dir <- "dist/iclv_formative/202611270805"
-model_name <- "iclv_formative"
+output_dir <- "dist/iclv_formative/202612011508"
+model_name <- "iclv_formative_20261201"
 if (!exists("restriction")) restriction <- NULL
 
 if (exists("output_only") && output_only) {
@@ -600,6 +600,24 @@ if (is.null(restriction)) {
     )
   )
 
+  # Covariance without parameter scaling: the measurement block builds d_/s_
+  # names with get(), which Apollo's scaling cannot rewrite, and Apollo 0.3.9
+  # then evaluates the Hessian at the wrong point (2026-11-30).
+  L <- apollo_varcov(
+    apollo_beta = model$estimate,
+    apollo_fixed = model$apollo_fixed,
+    varcov_settings = list(
+      apollo_probabilities = apollo_probabilities,
+      apollo_inputs = apollo_inputs,
+      scaleBeta = FALSE
+    )
+  )
+  for (i in names(L)) model[[i]] <- L[[i]]
+  cat(sprintf(
+    "Hessian: max eigenvalue %.4g, NaN se %d, NaN robse %d\n",
+    max(L$hessianEigenValue), sum(is.nan(L$se)), sum(is.nan(L$robse))
+  ))
+
   apollo_saveOutput(model)
 }
 
@@ -630,7 +648,7 @@ if (is.null(restriction)) {
   apollo_beta <- unrestricted$estimate[names(apollo_beta)]
   apollo_beta[restricted_terms] <- 0
   apollo_fixed <- restricted_terms
-  apollo_control$modelName <- paste0("iclv_formative_", tolower(restriction))
+  apollo_control$modelName <- paste0(model_name, "_", tolower(restriction))
   apollo_inputs <- apollo_validateInputs()
 
   # ---- gate 1: common draws ----
