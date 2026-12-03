@@ -1,5 +1,8 @@
 output_dir <- "dist/iclv_formative/202612011508"
 model_name <- "iclv_formative_20261201"
+# Starting values for the unrestricted run: an earlier run with the same
+# parameters (its folder and model name), or NULL for the values in apollo_beta.
+start_from <- "dist/iclv_formative/202612011508/iclv_formative_20261201"
 if (!exists("restriction")) restriction <- NULL
 
 if (exists("output_only") && output_only) {
@@ -274,6 +277,15 @@ apollo_beta <- c(
   head(-1)
 
 apollo_fixed <- c()
+
+# The sign of the engagement factor is not identified, so starting from an
+# earlier run also keeps that run's orientation (d_eng_late_trap < 0 in
+# 202612011508). R1/R2 start from the unrestricted run instead (2026-12-03).
+if (is.null(restriction) && !is.null(start_from)) {
+  start_beta <- apollo_loadModel(start_from)$estimate
+  stopifnot(setequal(names(start_beta), names(apollo_beta)))
+  apollo_beta <- start_beta[names(apollo_beta)]
+}
 
 # ---------------------------------------------------------------------------
 # Draws for LVs (one per LV)
