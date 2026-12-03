@@ -617,6 +617,12 @@ if (is.null(restriction)) {
     "Hessian: max eigenvalue %.4g, NaN se %d, NaN robse %d\n",
     max(L$hessianEigenValue), sum(is.nan(L$se)), sum(is.nan(L$robse))
   ))
+  # Apollo 0.3.9 prints only the BHHH columns and matrices while
+  # estimate_settings$hessianRoutine is "none", which also leaves
+  # output_model_results_to_xlsx() without the Rob columns. Record the numDeriv
+  # Hessian from apollo_varcov() so both show the classical and robust results
+  # (2026-12-03).
+  model$estimate_settings$hessianRoutine <- "numDeriv"
 
   apollo_saveOutput(model)
 }
