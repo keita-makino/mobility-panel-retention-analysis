@@ -7,15 +7,19 @@ LOGIT_ONLINE_ORDER_ITEMS <- c(
   "f01g_freq_online_grocery_curbside_2021"
 )
 
-# Monthly order total over the items. All blank or any invalid entry gives a
-# missing total; other blanks count as zero.
+# Monthly order total over the items. A grid of only -99999 entries totals zero. Other
+# all-blank grids and grids with invalid entries are missing. Partial blanks
+# contribute zero.
 get_online_order_grid <- function(df, items = LOGIT_ONLINE_ORDER_ITEMS) {
-  parsed <- lapply(df[items], parse_typed_number)
+  parsed <- lapply(df[items], parse_typed_number, item = "orders")
   values <- as.data.frame(lapply(parsed, `[[`, "value"))
   status <- as.data.frame(lapply(parsed, `[[`, "status"))
   blanks <- rowSums(status == "blank")
+  all_sentinel <- Reduce(`&`, lapply(df[items], function(x) {
+    trimws(as.character(x)) %in% "-99999"
+  }))
   total <- rowSums(values, na.rm = TRUE)
-  total[blanks == length(parsed) | rowSums(status == "invalid") > 0] <- NA_real_
+  total[(blanks == length(parsed) & !all_sentinel) | rowSums(status == "invalid") > 0] <- NA_real_
 
   return(list(total = total, blanks = blanks, items = parsed))
 }

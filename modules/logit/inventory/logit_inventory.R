@@ -357,7 +357,8 @@ logit_survey_travel_inventory <- function(data, sources = logit_variable_sources
   }
   distance_items <- unlist(c(sources$logit_commute_distance, sources$logit_weekly_vmt), use.names = FALSE)
   for (name in intersect(distance_items, names(data))) {
-    items[[name]] <- parse_typed_number(data[[name]])
+    item <- if (name %in% sources$logit_weekly_vmt) "vmt" else "distance"
+    items[[name]] <- parse_typed_number(data[[name]], item = item)
   }
   if (length(items)) {
     result$typed_numbers <- do.call(rbind, lapply(names(items), function(name) {

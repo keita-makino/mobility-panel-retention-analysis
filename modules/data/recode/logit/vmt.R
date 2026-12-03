@@ -32,8 +32,8 @@ recode_logit_vmt <- function(df) {
 
   vmt <- adjust_weekly_vmt(
     convert_distance_to_miles(
-      parse_typed_number(df$e06_weekly_vmt_ml)$value,
-      parse_typed_number(df$e06_weekly_vmt_km)$value
+      parse_typed_number(df$e06_weekly_vmt_ml, item = "vmt")$value,
+      parse_typed_number(df$e06_weekly_vmt_km, item = "vmt")$value
     )
   )
   # Tertile cut points among positive values of eligible first-timers.

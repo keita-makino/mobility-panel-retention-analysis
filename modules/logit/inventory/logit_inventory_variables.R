@@ -72,6 +72,7 @@ LOGIT_INVENTORY_VARIABLES <- list(
     coding = "None, positive tertiles of logit_vmt_weekly_adj, missing",
     notes = paste(
       "Proposed: use miles when available, otherwise convert kilometers.",
+      "Accept standard comma thousands separators, including in ranges.",
       "logit_vmt_weekly_adj treats 5,000+ miles as annual and divides by 52; still above 2,000 is missing;",
       "2,000-5,000 stays as reported (committee, 2026-11-26). logit_vmt_weekly_flag marks both.",
       "Cut points use positive adjusted values among eligible first-timers."
@@ -135,7 +136,7 @@ LOGIT_INVENTORY_VARIABLES <- list(
     question = "Leisure bus or rail frequency",
     scale = "Frequency categories",
     coding = "Less than monthly (base), not available, monthly, weekly or more, missing",
-    notes = "The higher frequency of bus and rail measures transit use without double-counting trips."
+    notes = "Use the higher frequency of bus and rail. Code -99999 as not available for both modes."
   ),
   logit_ridehailing = list(
     source = list(
@@ -178,7 +179,7 @@ LOGIT_INVENTORY_VARIABLES <- list(
     question = "Monthly online orders for goods",
     scale = "Sum of five monthly counts",
     coding = "None, tertiles of positive totals, missing",
-    notes = "Covers grocery and non-grocery delivery and pickup. All blank or any invalid gives missing. Other blanks contribute zero."
+    notes = "Covers grocery and non-grocery delivery and pickup. 'Never' means zero orders. Five -99999 entries total zero. Other all-blank grids and any invalid entry give a missing total. Partial blanks contribute zero."
   ),
   logit_walking = list(
     source = list(
@@ -189,7 +190,7 @@ LOGIT_INVENTORY_VARIABLES <- list(
     question = "Days walking for leisure or exercise",
     scale = "Days per week",
     coding = "None, 1-2 days, 3+ days, missing",
-    notes = "The Q15 grid is used only for the blank-row check in the inventory; the coding is unchanged (committee, 2026-11-26)."
+    notes = "Code -99999 as zero days. Empty strings and invalid day counts remain missing. The inventory checks blanks across the Q15 grid."
   ),
   logit_bicycling = list(
     source = list(
@@ -200,7 +201,7 @@ LOGIT_INVENTORY_VARIABLES <- list(
     question = "Days bicycling for leisure or exercise",
     scale = "Days per week",
     coding = "None, 1-2 days, 3+ days, missing",
-    notes = "The Q15 grid is used only for the blank-row check in the inventory; the coding is unchanged (committee, 2026-11-26)."
+    notes = "Code -99999 as zero days. Empty strings and invalid day counts remain missing. The inventory checks blanks across the Q15 grid."
   ),
   iv_ldt = list(
     group = "excluded",

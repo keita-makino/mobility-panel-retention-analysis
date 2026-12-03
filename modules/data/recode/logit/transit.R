@@ -5,16 +5,17 @@ recode_logit_transit <- function(df) {
 
   df_recoded <- df %>%
     mutate(
-      # 0 = not available, 1 = less than monthly, 2 = monthly,
+      # 0 or -99999 in the source = not available.
+      # Recoded 1 = less than monthly, 2 = monthly,
       # 3 = weekly or more
       .bus = case_when(
-        e05d_leisure_freq_public_bus_2021 == 0 ~ 0,
+        e05d_leisure_freq_public_bus_2021 %in% c(-99999, 0) ~ 0,
         e05d_leisure_freq_public_bus_2021 %in% 1:2 ~ 1,
         e05d_leisure_freq_public_bus_2021 == 3 ~ 2,
         e05d_leisure_freq_public_bus_2021 %in% 4:6 ~ 3
       ),
       .rail = case_when(
-        e05e_leisure_freq_rail_train_2021 == 0 ~ 0,
+        e05e_leisure_freq_rail_train_2021 %in% c(-99999, 0) ~ 0,
         e05e_leisure_freq_rail_train_2021 %in% 1:2 ~ 1,
         e05e_leisure_freq_rail_train_2021 == 3 ~ 2,
         e05e_leisure_freq_rail_train_2021 %in% 4:6 ~ 3
