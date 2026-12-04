@@ -30,7 +30,7 @@ fit_logit_sensitivities <- function(data, controls, travel_groups) {
         list(
           n = nrow(sample$data), events = sum(sample$data[[sample$outcome]]),
           log_likelihood = as.numeric(stats::logLik(fit)),
-          marginal_effects_pp = compute_marginal_effects(fit, covariance),
+          marginal_effects_pp = adjust_p_values(compute_marginal_effects(fit, covariance), travel),
           likelihood_ratio_tests = do.call(rbind, tests)
         )
       },

@@ -92,7 +92,10 @@ fit_logit_models <- function(
       eligible_rows = sample$eligible_rows,
       used_rows = sample$used_rows,
       coefficients = coefficients,
-      marginal_effects_pp = compute_marginal_effects(fits$M2, covariance$M2),
+      marginal_effects_pp = adjust_p_values(
+        compute_marginal_effects(fits$M2, covariance$M2),
+        travel
+      ),
       likelihood_ratio_tests = do.call(rbind, tests)
     )
   }
