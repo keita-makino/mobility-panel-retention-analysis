@@ -20,6 +20,7 @@ filenames %>%
           basename(.x) != "logit.R" &&
           basename(.x) != "status_table.R" &&
           basename(.x) != "flow_table.R" &&
+          basename(.x) != "longitudinal_tables.R" &&
           basename(.x) != "deliverable.R"
       ) {
         source(.x)
